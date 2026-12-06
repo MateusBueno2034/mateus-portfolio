@@ -39,7 +39,7 @@ test("deep links and both navigation surfaces use the project catalogue", async 
   await page.goto("./#projeto-mesaflow");
   await expect(page.getByRole("heading", { name: "MesaFlow", exact: true })).toBeInViewport();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  const cases = page.locator("#projetos article");
+  const cases = page.locator("#projetos .project-case");
   await expect(cases.locator("h3")).toHaveText(["Finora", "MesaFlow", "SmokeHouse"]);
   await expect(cases.locator(".project-index")).toHaveText(["01", "02", "03"]);
   await page.getByRole("button", { name: /Abrir ações/ }).click();
