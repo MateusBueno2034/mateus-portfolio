@@ -2,8 +2,8 @@ import { Suspense, useEffect, useMemo, useRef, useState, type MutableRefObject }
 import { useFrame, useLoader } from "@react-three/fiber";
 import { BufferGeometry, CatmullRomCurve3, Group, MathUtils, SRGBColorSpace, TextureLoader, Vector3 } from "three";
 import { worldSections, type WorldSection } from "../../lib/sceneEvents";
-import { projects, projectImage, type Project } from "../../lib/projects";
-import { technologies } from "../../lib/technologies";
+import { featuredProjects, projects, projectImage, type Project } from "../../lib/projects";
+import { featuredTechnologyNames } from "../../lib/technologies";
 import { timeline } from "../../lib/timeline";
 import { experiments } from "../lab/experiments";
 import { damp } from "./geometry";
@@ -28,7 +28,11 @@ function ExhibitScreen({ project, mobile = false }: { project: Project; mobile?:
   </mesh>;
 }
 
-const exhibitFinishes: Partial<Record<string, Finish>> = { finora: "ceramic", mesaflow: "champagne", smokehouse: "ember" };
+const exhibitFinishes: Partial<Record<string, Finish>> = {
+  finora: "ceramic", mesaflow: "champagne", smokehouse: "ember",
+  fileorganizer: "titanium", stockmanager: "ceramic", networkmonitor: "titanium",
+  databaselab: "champagne", loganalyzer: "ceramic", inventoryapi: "ember",
+};
 const mesaSockets = [[-.43,.38,.07],[.39,.28,.43],[-.4,-.28,.30],[.32,-.5,.04]] as const;
 const mesaLinks = new CatmullRomCurve3(mesaSockets.map(([x,y,z]) => new Vector3(x,y,z))).getPoints(30);
 
@@ -97,16 +101,23 @@ function Gallery({ input }: { input: Input }) {
           <group ref={current}><Part shape="blade" finish="champagne" scale={[.12,.17,.45]} /></group>
           <Part shape="fork" finish="ceramic" scale={[.88,.31,.7]} position={[0,.02,-.09]} rotation-z={1.27} />
         </>
-      ) : (
+      ) : selected < featuredProjects.length ? (
         <>
           <group rotation-z={-.17} position={[.18,.18,.51]}>
             <Part shape="frame" finish={finish} scale={[.48,1.48,.64]} />
             <Part shape="plate" finish="obsidian" scale={[.36,1.19,.48]} />
             <Part shape="blade" finish="ember" scale={[.25,.58,.37]} position={[0,-.19,.20]} rotation-z={.56} />
-            {project.id === "smokehouse" && <Suspense fallback={null}><ExhibitScreen project={project} mobile /></Suspense>}
+            <Suspense fallback={null}><ExhibitScreen project={project} mobile /></Suspense>
           </group>
           <Part shape="blade" finish={finish} scale={[.87,.36,.65]} position={[-.06,-.55,.08]} rotation-z={.22} />
         </>
+      ) : (
+        <group rotation-z={-.24} position={[.04,.05,.23]}>
+          <Part shape="frame" finish={finish} scale={[.76,1.33,.71]} />
+          <Part shape="plate" finish="obsidian" scale={[.60,.95,.58]} position-z={.10} />
+          {[-.27, .24].map(height => <group key={height} position={[.17,height,.32]} scale={.6}><Coupler finish={finish} /></group>)}
+          <Part shape="blade" finish={finish} scale={[1.02,.18,.48]} position={[-.46,-.55,.26]} />
+        </group>
       )}
     </group>
   </>;
@@ -154,12 +165,13 @@ const socket = (index: number) => {
   const band = Math.floor(index / 6);
   return new Vector3((i - 2.5) * (.72 + band * .13), .92 - band * .58 + Math.cos(i * 1.26) * .14, .1 + band * .46 + Math.sin(i * .68) * .53);
 };
-const circuitSockets = technologies.map((_, index) => socket(index));
-const port = (index: number) => new Vector3((index - (projects.length - 1) / 2) * 1.26, -1.02 - index * .12, .52 + index * .34);
-const routes = technologies.map(({ projects: related }, index) => related.map(({ index: target }) => {
+const circuitSockets = featuredTechnologyNames.map((_, index) => socket(index));
+const port = (index: number) => new Vector3((index - (featuredProjects.length - 1) / 2) * 1.26, -1.02 - index * .12, .52 + index * .34);
+const routes = featuredTechnologyNames.map((name, index) => featuredProjects.flatMap((project, target) => {
+  if (!project.technologies.includes(name)) return [];
   const start = socket(index);
   const end = port(target);
-  return new CatmullRomCurve3([start, new Vector3(start.x, start.y - .27, start.z + .22), new Vector3(end.x, -.57, end.z + .15), end]).getPoints(16);
+  return [new CatmullRomCurve3([start, new Vector3(start.x, start.y - .27, start.z + .22), new Vector3(end.x, -.57, end.z + .15), end]).getPoints(16)];
 }));
 
 function traceGeometry(paths: Vector3[][]) {
@@ -179,14 +191,14 @@ function Circuit({ input, detail }: { input: Input; detail: number }) {
   useEffect(() => () => featured.dispose(), [featured]);
   useFrame(({ clock }, delta) => {
     if (!isInView(input, "tecnologias")) return;
-    const next = technologies.findIndex(item => item.name === input.current.focus.tecnologias);
+    const next = featuredTechnologyNames.indexOf(input.current.focus.tecnologias ?? "");
     if (next !== selected.current) { selected.current = next; setFocus(next); }
     if (chip.current) {
       chip.current.position.z = damp(chip.current.position.z, circuitSockets[focus].z + .63, delta);
       chip.current.rotation.y = damp(chip.current.rotation.y, .42, delta);
     }
     docks.current.forEach((node,index) => {
-      if (node) node.position.z = damp(node.position.z, port(index).z + (technologies[next]?.projects.some(project => project.index === index) ? .46 : 0), delta);
+      if (node) node.position.z = damp(node.position.z, port(index).z + (featuredProjects[index].technologies.includes(featuredTechnologyNames[next]) ? .46 : 0), delta);
     });
     beam.current?.children.forEach((node,index) => {
       const path = routes[next]?.[index];
@@ -203,7 +215,7 @@ function Circuit({ input, detail }: { input: Input; detail: number }) {
       <Part shape="plate" finish="champagne" scale={[.53,.54,.65]} />
       <Part shape="link" finish="ceramic" scale={[.41,.25,.36]} position-z={.16} />
     </group>}
-    {projects.map((project,index) => <group key={project.id} position={port(index)} ref={node => {docks.current[index] = node;}}><Coupler finish={exhibitFinishes[project.id]} /></group>)}
+    {featuredProjects.map((project,index) => <group key={project.id} position={port(index)} ref={node => {docks.current[index] = node;}}><Coupler finish={exhibitFinishes[project.id]} /></group>)}
     {detail > 0 && <group ref={beam}>{(routes[focus] ?? []).map((_,index) => <Part key={index} shape="blade" finish="champagne" scale={[.085,.14,.25]} />)}</group>}
   </>;
 }

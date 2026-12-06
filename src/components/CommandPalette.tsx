@@ -111,6 +111,10 @@ export function CommandPalette() {
       window.requestAnimationFrame(() => {
         const destination = document.getElementById(target);
         if (!destination) return;
+        if (destination.hidden) {
+          window.location.hash = target;
+          return;
+        }
         window.history.pushState(null, "", "#" + target);
         if (!destination.matches("select")) destination.tabIndex = -1;
         destination.focus({ preventScroll: true });

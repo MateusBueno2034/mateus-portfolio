@@ -12,8 +12,8 @@ export function Hero() {
         <div className="hero-copy">
           <p className="eyebrow"><span className="hero-signal" aria-hidden="true" /> Disponível para estágio</p>
           <h1 id="hero-title" tabIndex={-1}>Mateus Henrique <span>Bueno de Carvalho</span></h1>
-          <p className="hero-role">Engenharia de Software <span aria-hidden="true">/</span> Desenvolvimento front-end</p>
-          <p className="hero-description">Desenvolvo aplicações web com React e TypeScript, de ferramentas que guardam dados no navegador a interfaces para operações de restaurantes.</p>
+          <p className="hero-role">Engenharia de Software <span aria-hidden="true">/</span> Desenvolvimento de sistemas</p>
+          <p className="hero-description">Estudo Engenharia de Software e desenvolvo aplicações web e desktop, ferramentas de automação, APIs e projetos de banco de dados.</p>
           <div className="hero-actions">
             <a className="hero-primary focus-state" href="#projetos">Ver projetos <ArrowDown size={17} aria-hidden="true" /></a>
             <a className="hero-secondary focus-state" href="#contato">Contato <ArrowUpRight size={17} aria-hidden="true" /></a>

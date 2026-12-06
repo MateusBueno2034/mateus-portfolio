@@ -2,10 +2,11 @@ import { ArrowDownRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { projectAnchor } from "../lib/projects";
 import { emitSceneFocus } from "../lib/sceneEvents";
-import { technologies } from "../lib/technologies";
+import { technologies, technologyAreas } from "../lib/technologies";
 
 export function Technologies() {
   const [selected, setSelected] = useState(technologies[0]);
+  const choices = technologies.filter(technology => technology.category === selected.category);
   useEffect(() => { emitSceneFocus("tecnologias", selected.name); }, [selected]);
 
   return (
@@ -17,8 +18,16 @@ export function Technologies() {
           <p>Selecione uma tecnologia para ver como ela se conecta aos projetos.</p>
         </header>
         <div className="technology-layout">
-          <ul aria-label="Selecionar tecnologia" className="technology-choices">
-            {technologies.map((technology) => (
+          <div className="technology-area">
+            <label htmlFor="technology-area">Área de atuação</label>
+            <select id="technology-area" className="focus-state" value={selected.category} onChange={event => {
+              const technology = technologies.find(item => item.category === event.target.value);
+              if (technology) setSelected(technology);
+            }}>
+              {technologyAreas.map(area => <option key={area}>{area}</option>)}
+            </select>
+            <ul aria-label="Selecionar tecnologia" className="technology-choices">
+            {choices.map((technology) => (
               <li key={technology.name}>
                 <button type="button" className="focus-state" aria-pressed={technology === selected}
                   aria-controls="technology-detail" onFocus={() => emitSceneFocus("tecnologias", technology.name)}
@@ -29,7 +38,8 @@ export function Technologies() {
                 </button>
               </li>
             ))}
-          </ul>
+            </ul>
+          </div>
           <div className="technology-result">
 
             <div id="technology-detail" className="technology-detail">

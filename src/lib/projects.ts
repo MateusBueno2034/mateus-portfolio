@@ -1,3 +1,5 @@
+import { engineeringProjects } from "./engineeringProjects";
+
 export interface Project {
   id: string;
   name: string;
@@ -15,7 +17,7 @@ export interface Project {
   demoUrl?: string;
 }
 
-export const projects: readonly Project[] = [
+export const featuredProjects: readonly Project[] = [
   {
     id: "finora",
     name: "Finora",
@@ -64,6 +66,7 @@ export const projects: readonly Project[] = [
   },
 ];
 
+export const projects = [...featuredProjects, ...engineeringProjects];
 export const projectAnchor = (id: string) => `projeto-${id}`;
-export const projectImage = (project: Project) => `${import.meta.env.BASE_URL}images/projects/${project.image}`;
+export const projectImage = ({ image }: Pick<Project, "image">) => `${import.meta.env.BASE_URL}images/projects/${image}`;
 export const projectNumber = (index: number) => String(index + 1).padStart(2, "0");

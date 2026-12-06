@@ -1,13 +1,14 @@
 import { ExternalLink, Github } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { projects, projectAnchor, projectImage, projectNumber, type Project } from "../lib/projects";
+import { featuredProjects, projectAnchor, projectImage, projectNumber, type Project } from "../lib/projects";
 import { useAchievements } from "../lib/achievements";
 import { useAudio } from "../lib/audio";
 import { emitSceneFocus } from "../lib/sceneEvents";
+import { EngineeringGallery } from "./EngineeringGallery";
 
 export function Projects() {
   const section = useRef<HTMLElement>(null);
-  const [featured, setFeatured] = useState(projects[0].id);
+  const [featured, setFeatured] = useState(featuredProjects[0].id);
   const showcase = useCallback((id: string) => {
     setFeatured(id);
     emitSceneFocus("projetos", id);
@@ -29,14 +30,15 @@ export function Projects() {
         <header className="chapter-header project-section-heading">
           <p className="eyebrow">Trabalho selecionado</p>
           <h2 id="projects-heading">Projetos.</h2>
-          <p>Aplicações web, dos dados à interface.</p>
+          <p>Aplicações web em destaque e projetos de engenharia de software.</p>
           <div className="gallery-choices" role="group" aria-label="Projeto em exibição">
-            {projects.map(project => <button key={project.id} type="button" className="focus-state"
+            {featuredProjects.map(project => <button key={project.id} type="button" className="focus-state"
               aria-pressed={featured === project.id} onClick={() => showcase(project.id)}>{project.name}</button>)}
           </div>
 
         </header>
-        {projects.map((project, index) => <ProjectCase key={project.id} project={project} index={index} onFocusProject={showcase} />)}
+        {featuredProjects.map((project, index) => <ProjectCase key={project.id} project={project} index={index} onFocusProject={showcase} />)}
+        <EngineeringGallery onFocusProject={showcase} />
       </div>
     </section>
   );

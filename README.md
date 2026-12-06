@@ -1,6 +1,6 @@
 # Portfólio de Mateus Bueno
 
-Portfólio de Mateus Henrique Bueno de Carvalho, estudante de Engenharia de Software e desenvolvedor front-end. Apresenta os projetos Finora, MesaFlow e SmokeHouse, formação complementar, canais de contato e um laboratório de experimentos interativos.
+Portfólio de Mateus Henrique Bueno de Carvalho, estudante de Engenharia de Software. Finora, MesaFlow e SmokeHouse são os projetos web em destaque. A galeria Ferramentas e Engenharia de Software reúne FileOrganizer, StockManager, NetworkMonitor, DatabaseLab, LogAnalyzer e InventoryAPI. O site também inclui formação complementar, canais de contato e um laboratório de experimentos interativos.
 
 **Site oficial** · <https://mateusbueno2034.github.io/mateus-portfolio/>
 
@@ -45,7 +45,7 @@ Os testes cobrem navegação, conteúdo sem JavaScript, temas, teclado, layouts 
 | `tests/` | Suíte Playwright, medições de áudio e verificações Axe |
 | `scripts/` | Geração do modelo Substrato |
 
-Para adicionar um projeto, inclua um registro com identificador estável em `src/lib/projects.ts` e coloque a captura em `public/images/projects`. O link de currículo é opcional e fica em `src/lib/profile.ts`.
+O catálogo de `src/lib/projects.ts` reúne os destaques e os registros da galeria, mantidos em `src/lib/engineeringProjects.ts`. Adicione novos projetos à coleção correspondente e coloque as capturas em `public/images/projects`. O link de currículo é opcional e fica em `src/lib/profile.ts`.
 
 ## Licenças e créditos
 

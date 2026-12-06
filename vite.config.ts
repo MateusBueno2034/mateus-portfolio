@@ -17,8 +17,9 @@ export default defineConfig(({ mode }) => {
       {
         name: "professional-fallback",
         transformIndexHtml(html) {
-          const items = projects.map(({ name, solution, demoUrl, status }) => {
-            const title = demoUrl ? `<a href="${escapeHtml(demoUrl)}">${escapeHtml(name)}</a>` : escapeHtml(name);
+          const items = projects.map(({ name, solution, demoUrl, githubUrl, status }) => {
+            const link = demoUrl ?? githubUrl;
+            const title = link ? `<a href="${escapeHtml(link)}">${escapeHtml(name)}</a>` : escapeHtml(name);
             return `<li>${title} (${escapeHtml(status)}). ${escapeHtml(solution)}</li>`;
           });
           return html.replace("<!-- project-fallback -->", items.join("\n          "));

@@ -82,7 +82,7 @@ export function About() {
               className="max-w-xl text-lg leading-8 text-[var(--text-primary)] sm:text-xl sm:leading-9"
             >
               Sou Mateus, estudante de Engenharia de Software na
-              UniEVANGÉLICA, em Anápolis. Desenvolvo interfaces web e me interesso por como as decisões de dados e interação afetam a experiência de quem usa o produto.
+              UniEVANGÉLICA, em Anápolis. Meus projetos exploram interfaces web e desktop, automação, back-end e a organização de dados.
             </motion.p>
             <motion.p
               variants={revealVariants}
