@@ -1,112 +1,13 @@
+import { emitSceneFocus } from "../lib/sceneEvents";
 import { motion, useReducedMotion } from "motion/react";
+import { useState } from "react";
 import { Award } from "lucide-react";
 
-export const courses = [
-  {
-    title: "Imersão Digital Front-End",
-    org: "Alura",
-    desc: "Desenvolvimento web moderno com HTML, CSS e JavaScript.",
-    tag: "Front-End",
-  },
-  {
-    title: "Algoritmos e Programação",
-    org: "Curso em Vídeo — Gustavo Guanabara",
-    desc: "Lógica de programação e fundamentos de algoritmos.",
-    tag: "Fundamentos",
-  },
-  {
-    title: "Python 3 – Mundo 1",
-    org: "Curso em Vídeo — Gustavo Guanabara",
-    desc: "Fundamentos da linguagem Python e primeiros conceitos de programação.",
-    tag: "Linguagem",
-  },
-  {
-    title: "Python 3 – Mundo 2",
-    org: "Curso em Vídeo — Gustavo Guanabara",
-    desc: "Estruturas condicionais, repetições e controle de fluxo em Python.",
-    tag: "Linguagem",
-  },
-  {
-    title: "Python 3 – Mundo 3",
-    org: "Curso em Vídeo — Gustavo Guanabara",
-    desc: "Estruturas de dados e aprofundamento da programação em Python.",
-    tag: "Linguagem",
-  },
-  {
-    title: "Python 3 – Mundo 4",
-    org: "Curso em Vídeo — Gustavo Guanabara",
-    desc: "Continuação e aprofundamento dos estudos em Python.",
-    tag: "Linguagem",
-  },
-  {
-    title: "JavaScript",
-    org: "Curso em Vídeo — Gustavo Guanabara",
-    desc: "Fundamentos de JavaScript e programação para aplicações web.",
-    tag: "Linguagem",
-  },
-  {
-    title: "Git e GitHub",
-    org: "Curso em Vídeo — Gustavo Guanabara",
-    desc: "Controle de versão, gerenciamento de repositórios e colaboração utilizando Git e GitHub.",
-    tag: "Ferramentas",
-  },
-  {
-    title: "PHP Moderno: Módulo 01",
-    org: "Curso em Vídeo — Gustavo Guanabara",
-    desc: "Fundamentos de PHP moderno e programação no lado do servidor.",
-    tag: "Linguagem",
-  },
-  {
-    title: "CS50 — Introduction to Computer Science",
-    org: "Harvard University",
-    desc: "Fundamentos de ciência da computação, pensamento computacional, Scratch, C, algoritmos, memória, estruturas de dados, Python, SQL, desenvolvimento web e introdução à inteligência artificial.",
-    tag: "Ciência da computação",
-  },
-  {
-    title: "Currículo Full-Stack",
-    org: "freeCodeCamp",
-    desc: "Trilha prática com seis certificações: Responsive Web Design, JavaScript Algorithms and Data Structures, Front End Development Libraries, Python Programming, Relational Databases e Back End Development and APIs.",
-    tag: "Desenvolvimento Full-Stack",
-  },
-  {
-    title: "6.0001 — Introduction to CS and Programming in Python",
-    org: "MIT OpenCourseWare",
-    desc: "Fundamentos da ciência da computação e introdução à programação utilizando Python.",
-    tag: "Programação",
-  },
-  {
-    title: "6.0002 — Introduction to Computational Thinking and Data Science",
-    org: "MIT OpenCourseWare",
-    desc: "Pensamento computacional, análise de dados e resolução de problemas utilizando Python.",
-    tag: "Ciência de dados",
-  },
-  {
-    title: "6.S096 — Introduction to C and C++",
-    org: "MIT OpenCourseWare",
-    desc: "Fundamentos de C e C++, gerenciamento de memória, ponteiros e programação orientada a objetos.",
-    tag: "Linguagem",
-  },
-  {
-    title: "6.006 — Introduction to Algorithms",
-    org: "MIT OpenCourseWare",
-    desc: "Estudo de algoritmos, estruturas de dados e análise de complexidade computacional.",
-    tag: "Algoritmos",
-  },
-  {
-    title: "Currículo de Desenvolvimento Full-Stack",
-    org: "The Odin Project",
-    desc: "Formação prática em desenvolvimento web com HTML, CSS, JavaScript, Git, projetos práticos e trilhas de especialização em Full Stack JavaScript ou Ruby on Rails.",
-    tag: "Desenvolvimento Full-Stack",
-  },
-  {
-    title: "Discover",
-    org: "Rocketseat",
-    desc: "Introdução à programação e ao desenvolvimento web com HTML, CSS, JavaScript, Git, GitHub e construção de um projeto prático.",
-    tag: "Fundamentos",
-  },
-];
+import { courses } from "../lib/courses";
 
 export function Courses() {
+  const [showAll, setShowAll] = useState(false);
+  const visibleCourses = showAll ? courses : courses.slice(0, 5);
   const prefersReducedMotion = useReducedMotion() ?? false;
 
   return (
@@ -116,9 +17,9 @@ export function Courses() {
       className="section-space-compact relative px-6 lg:px-10"
     >
       <div className="site-container">
-        <header className="grid gap-6 border-b border-[var(--border)] pb-10 md:grid-cols-[minmax(0,1fr)_minmax(15rem,0.62fr)] md:items-end md:gap-16">
+        <header className="chapter-header grid gap-6 border-b border-[var(--border)] pb-10 md:grid-cols-[minmax(0,1fr)_minmax(15rem,0.62fr)] md:items-end md:gap-16">
           <div>
-            <p className="eyebrow mb-5">05 / Cursos &amp; Certificados</p>
+            <p className="eyebrow mb-5">Formação complementar</p>
             <h2
               id="courses-heading"
               className="max-w-3xl text-3xl leading-[1.08] tracking-tight text-[var(--text-primary)] sm:text-4xl lg:text-5xl"
@@ -127,13 +28,13 @@ export function Courses() {
             </h2>
           </div>
           <p className="max-w-md text-sm leading-7 text-[var(--text-secondary)] md:justify-self-end">
-            Cursos e trilhas de aprendizado nas áreas de programação, tecnologia
-            e desenvolvimento de software.
+            Cursos e trilhas do meu percurso de estudos. Status de conclusão e credenciais ainda por informar.
           </p>
+
         </header>
 
-        <ol className="mt-6 divide-y divide-[var(--border)] border-y border-[var(--border)]">
-          {courses.map((course, index) => (
+        <ol id="course-list" className="mt-6 divide-y divide-[var(--border)] border-y border-[var(--border)]">
+          {visibleCourses.map((course, index) => (
             <motion.li
               key={course.title}
               initial={prefersReducedMotion ? false : { opacity: 0, x: 12 }}
@@ -145,17 +46,13 @@ export function Courses() {
                 ease: [0.22, 1, 0.36, 1],
               }}
               onPointerEnter={() =>
-                window.dispatchEvent(
-                  new CustomEvent("portfolio:focus", { detail: `course:${index}` }),
-                )
+                emitSceneFocus("cursos", `course:${index}`)
               }
               onFocusCapture={() =>
-                window.dispatchEvent(
-                  new CustomEvent("portfolio:focus", { detail: `course:${index}` }),
-                )
+                emitSceneFocus("cursos", `course:${index}`)
               }
               onPointerLeave={() =>
-                window.dispatchEvent(new CustomEvent("portfolio:focus", { detail: "" }))
+                emitSceneFocus("cursos", "")
               }
               className="course-depth-row grid gap-3 py-6 sm:grid-cols-[4rem_minmax(0,1fr)_minmax(10rem,0.8fr)] sm:items-center sm:gap-7 lg:gap-12"
             >
@@ -183,11 +80,19 @@ export function Courses() {
                   <p className="mt-1 max-w-sm text-xs leading-5 text-[var(--text-secondary)]">
                     {course.desc}
                   </p>
+                  {course.credentialUrl && <a className="focus-state inline-flex min-h-11 items-center text-sm underline" href={course.credentialUrl}>Ver credencial</a>}
                 </div>
               </div>
             </motion.li>
           ))}
         </ol>
+        <button type="button" aria-controls="course-list" aria-expanded={showAll} className="focus-state course-list-toggle" onClick={(event) => {
+          const button = event.currentTarget;
+          setShowAll(!showAll);
+          if (showAll) requestAnimationFrame(() => button.scrollIntoView({ block: "nearest", behavior: "instant" }));
+        }}>
+          {showAll ? "Mostrar menos" : `Ver todos os ${courses.length} cursos e trilhas`}
+        </button>
       </div>
     </section>
   );

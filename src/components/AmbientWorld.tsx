@@ -1,156 +1,125 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type MutableRefObject } from "react";
+import { OptionalFeatureBoundary } from "./OptionalFeatureBoundary";
+import { audioManager } from "../lib/audioManager";
 import { useReducedMotion } from "motion/react";
+import { subscribeToScene, worldSections, type WorldSection } from "../lib/sceneEvents";
+import type { GraphicsMode } from "../lib/graphics";
+import type { IntroSignal } from "./Intro";
 import type { CSSProperties } from "react";
-import type { WorldSection } from "./3d/PortfolioScene";
+import type { WorldInput } from "./3d/PortfolioScene";
 
-const PortfolioScene = lazy(() =>
-  import("./3d/PortfolioScene").then((module) => ({
-    default: module.PortfolioScene,
-  })),
-);
-
-type AmbientSection =
-  | "hero"
-  | "sobre"
-  | "tecnologias"
-  | "projetos"
-  | "lab"
-  | "cursos"
-  | "contato";
-
-const sectionOrder: AmbientSection[] = [
-  "hero",
-  "sobre",
-  "tecnologias",
-  "projetos",
-  "lab",
-  "cursos",
-  "contato",
-];
-
-const sectionThemes: Record<
-  AmbientSection,
-  { accent: string; secondary: string; angle: number }
-> = {
-  hero: { accent: "var(--accent)", secondary: "var(--accent-about)", angle: -8 },
-  sobre: { accent: "var(--accent-about)", secondary: "var(--accent)", angle: 12 },
-  tecnologias: { accent: "var(--accent)", secondary: "var(--accent-about)", angle: -18 },
-  projetos: { accent: "var(--accent)", secondary: "var(--accent-lab)", angle: 8 },
-  lab: { accent: "var(--accent-lab)", secondary: "var(--accent)", angle: -12 },
-  cursos: { accent: "var(--accent-about)", secondary: "var(--accent)", angle: 18 },
-  contato: { accent: "var(--accent)", secondary: "var(--accent-about)", angle: -6 },
+const PortfolioScene = lazy(() => import("./3d/PortfolioScene"));
+const accents: Record<WorldSection, string> = {
+  hero: "#ccab7b", sobre: "#aabea5", tecnologias: "#a5c2b7", projetos: "#cfac81",
+  lab: "#c18c76", cursos: "#b8baa3", contato: "#ddc1a0",
 };
 
-export function AmbientWorld() {
-  const reducedMotion = useReducedMotion() ?? false;
-  const [activeSection, setActiveSection] = useState<AmbientSection>("hero");
-  const [focus, setFocus] = useState("");
-  const [introActive, setIntroActive] = useState(
-    () => Boolean(document.querySelector('[aria-label^="Introdução ao portfólio"]')),
-  );
-  const frame = useRef<number | null>(null);
-  const worldRef = useRef<HTMLDivElement>(null);
+export function AmbientWorld({ introOpen, signal, graphics }: {
+  introOpen: boolean;
+  signal: MutableRefObject<IntroSignal>;
+  graphics: GraphicsMode;
+}) {
+  const reduced = useReducedMotion() ?? false;
+  const [ready, setReady] = useState(false);
+  const [section, setSection] = useState<WorldSection>("hero");
+  const previousSection = useRef<WorldSection | null>(null);
+  const input = useRef<WorldInput>({ journey: 0, distance: 0, x: 0, y: 0, progress: {}, activity: 0, labOpen: false, focus: {} });
 
   useEffect(() => {
-    const updateIntro = () =>
-      setIntroActive(Boolean(document.querySelector('[aria-label^="Introdução ao portfólio"]')));
-    const mutationObserver = new MutationObserver(updateIntro);
-    mutationObserver.observe(document.body, { childList: true, subtree: true });
-    updateIntro();
-    return () => mutationObserver.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const sections = sectionOrder
-      .map((id) => document.getElementById(id))
-      .filter((section): section is HTMLElement => section !== null);
-    if (!sections.length) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-        if (visible) setActiveSection(visible.target.id as AmbientSection);
-      },
-      { rootMargin: "-34% 0px -48% 0px", threshold: 0 },
-    );
-    sections.forEach((section) => observer.observe(section));
-
-    const updateProgress = () => {
-      if (frame.current !== null) return;
-      frame.current = window.requestAnimationFrame(() => {
-        frame.current = null;
-        const current = document.getElementById(activeSection);
-        if (!current) return;
-        const distance = Math.max(1, current.offsetHeight - window.innerHeight);
-        const progress = Math.max(0, Math.min(1, -current.getBoundingClientRect().top / distance));
-        worldRef.current?.style.setProperty(
-          "--ambient-angle",
-          `${sectionThemes[activeSection].angle + progress * 10}deg`,
-        );
-        window.dispatchEvent(
-          new CustomEvent("portfolio:section-progress", {
-            detail: { section: activeSection, progress },
-          }),
-        );
-      });
-    };
-    updateProgress();
-    window.addEventListener("scroll", updateProgress, { passive: true });
-    window.addEventListener("resize", updateProgress);
+    if (reduced || ready) return;
+    if (introOpen) {
+      setReady(true);
+      return;
+    }
+    let idle: number | undefined;
+    const timer = window.setTimeout(() => {
+      if ("requestIdleCallback" in window) {
+        idle = window.requestIdleCallback(() => setReady(true), { timeout: 2000 });
+      } else {
+        setReady(true);
+      }
+    }, 1100);
     return () => {
-      observer.disconnect();
-      window.removeEventListener("scroll", updateProgress);
-      window.removeEventListener("resize", updateProgress);
-      if (frame.current !== null) window.cancelAnimationFrame(frame.current);
+      clearTimeout(timer);
+      if (idle !== undefined) window.cancelIdleCallback(idle);
     };
-  }, [activeSection]);
+  }, [introOpen, ready, reduced]);
 
   useEffect(() => {
-    const handleFocus = (event: Event) => {
-      const detail = (event as CustomEvent<string>).detail;
-      setFocus(detail ?? "");
+    if (reduced) return;
+    let frame = 0;
+    const sections = worldSections.map((id) => ({ id, element: document.getElementById(id) }));
+    const wake = () => {
+      input.current.activity = performance.now();
+      window.dispatchEvent(new Event("portfolio:render"));
     };
-    window.addEventListener("portfolio:focus", handleFocus);
-    return () => window.removeEventListener("portfolio:focus", handleFocus);
-  }, []);
-
-  const theme = sectionThemes[activeSection];
-  const style = {
-    "--ambient-accent": theme.accent,
-    "--ambient-secondary": theme.secondary,
-    "--ambient-angle": `${theme.angle}deg`,
-  } as CSSProperties;
+    const update = () => {
+      frame = 0;
+      const height = innerHeight;
+      let journey = 0;
+      sections.forEach(({ id, element }, index) => {
+        if (!element) return;
+        const { top, height: length } = element.getBoundingClientRect();
+        input.current.progress[id] = Math.min(1, Math.max(0, (height * .70 - top) / Math.max(height, length)));
+        if (index && !introOpen) {
+          const approach = Math.min(1, Math.max(0, (height * .66 - top) / (height * .57)));
+          if (approach > 0) journey = index - 1 + approach * approach * (3 - 2 * approach);
+        }
+      });
+      input.current.journey = journey;
+      const active = worldSections[Math.round(journey)];
+      if (!introOpen && previousSection.current && previousSection.current !== active) {
+        const direction = worldSections.indexOf(active) - worldSections.indexOf(previousSection.current);
+        audioManager.play("section_transition", Math.sign(direction) * .32);
+      }
+      previousSection.current = active;
+      setSection(active);
+      wake();
+    };
+    const queueUpdate = () => { if (!frame) frame = requestAnimationFrame(update); };
+    const pointer = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse") return;
+      input.current.x = event.clientX / innerWidth * 2 - 1;
+      input.current.y = 1 - event.clientY / innerHeight * 2;
+      wake();
+    };
+    const unsubscribe = subscribeToScene((message) => {
+      if (message.type === "focus") input.current.focus[message.section] = message.id;
+      else input.current.labOpen = message.open;
+      wake();
+    });
+    const resize = new ResizeObserver(queueUpdate);
+    sections.forEach(({ element }) => {
+      if (element) resize.observe(element);
+    });
+    queueUpdate();
+    window.addEventListener("scroll", queueUpdate, { passive: true });
+    window.addEventListener("resize", queueUpdate);
+    window.addEventListener("pointermove", pointer, { passive: true });
+    return () => {
+      unsubscribe();
+      resize.disconnect();
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", queueUpdate);
+      window.removeEventListener("resize", queueUpdate);
+      window.removeEventListener("pointermove", pointer);
+    };
+  }, [reduced, introOpen]);
 
   return (
-    <div
-      aria-hidden="true"
-      ref={worldRef}
-      data-world-section={activeSection}
-      className={`ambient-world ${reducedMotion ? "ambient-world--reduced" : ""}`}
-      style={style}
-    >
-      {!introActive && (
-        <Suspense fallback={null}>
-          <PortfolioScene
-            variant="world"
-            section={activeSection as WorldSection}
-            focus={focus}
-            interactive={!reducedMotion}
-            className="ambient-world__scene"
-            particles
-          />
-        </Suspense>
+    <div className="portfolio-world" data-opening={introOpen} data-condensed={reduced} data-section={section} aria-hidden="true" style={{ "--world-accent": accents[section] } as CSSProperties}>
+      <div className="world-atmosphere" />
+      {!reduced && ready && (
+        <OptionalFeatureBoundary fallback={<div data-world-unavailable />}>
+          <Suspense fallback={null}>
+            <PortfolioScene section={section} input={input} intro={introOpen} signal={signal} mode={graphics} />
+          </Suspense>
+        </OptionalFeatureBoundary>
       )}
-      <div className="ambient-world__grid" />
-      <div className="ambient-world__orb ambient-world__orb--primary" />
-      <div className="ambient-world__orb ambient-world__orb--secondary" />
-      <div className="ambient-world__frame">
-        <span />
-        <span />
-        <span />
-      </div>
+      {introOpen && <div className="substrate-still"><picture>
+        <source media="(max-width: 47.99rem)" srcSet={`${import.meta.env.BASE_URL}world/still-mobile.webp`} />
+        <img src={`${import.meta.env.BASE_URL}world/still-desktop.webp`} alt="" fetchPriority="high" />
+      </picture></div>}
     </div>
   );
 }

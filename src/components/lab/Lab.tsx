@@ -1,15 +1,18 @@
+import { emitSceneFocus, emitLabState } from "../../lib/sceneEvents";
 import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import type { CSSProperties } from "react";
 import { ArrowUpRight, X } from "lucide-react";
 import { ExperimentRunner } from "./ExperimentRunner";
 import { experiments, type Experiment, type ExperimentId } from "./experiments";
+import { useAudio } from "../../lib/audio";
 import { useAchievements } from "../../lib/achievements";
 import { revealVariants, staggerVariants } from "../../lib/motion";
 
 export function Lab() {
   const prefersReducedMotion = useReducedMotion() ?? false;
   const { unlock } = useAchievements();
+  const { play } = useAudio();
   const [activeExperiment, setActiveExperiment] =
     useState<ExperimentId | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -18,13 +21,9 @@ export function Lab() {
   );
 
   useEffect(() => {
-    window.dispatchEvent(
-      new CustomEvent("portfolio:lab-modal", { detail: Boolean(activeExperiment) }),
-    );
+    emitLabState(Boolean(activeExperiment));
     return () => {
-      window.dispatchEvent(
-        new CustomEvent("portfolio:lab-modal", { detail: false }),
-      );
+      emitLabState(false);
     };
   }, [activeExperiment]);
 
@@ -40,7 +39,9 @@ export function Lab() {
   }, [activeExperiment]);
 
   const closeExperiment = () => {
-    if (dialogRef.current?.open) dialogRef.current.close();
+    if (!dialogRef.current?.open) return;
+    dialogRef.current.close();
+    play("dismiss");
     setActiveExperiment(null);
   };
 
@@ -48,10 +49,10 @@ export function Lab() {
     <section
       id="lab"
       aria-labelledby="lab-heading"
-      className="relative overflow-hidden px-6 py-24 sm:py-28 lg:px-10"
+      className="relative px-6 py-24 sm:py-28 lg:px-10"
     >
       <div className="mx-auto max-w-7xl">
-        <header className="grid gap-6 border-y border-[var(--border)] py-8 sm:py-10 md:grid-cols-[minmax(0,1fr)_minmax(15rem,0.62fr)] md:items-end md:gap-16">
+        <header className="chapter-header grid gap-6 border-y border-[var(--border)] py-8 sm:py-10 md:grid-cols-[minmax(0,1fr)_minmax(15rem,0.62fr)] md:items-end md:gap-16">
           <div>
             <p className="eyebrow mb-6">Interactive lab</p>
             <motion.h2
@@ -71,82 +72,77 @@ export function Lab() {
           </p>
         </header>
 
-        <motion.ol
-          variants={staggerVariants}
-          initial={prefersReducedMotion ? false : "hidden"}
-          whileInView="visible"
-          viewport={{ once: true, amount: 0.08 }}
-          className="mt-8 border-t border-[var(--border)]"
-        >
-          {experiments.map((experiment, index) => (
-            <motion.li
-              key={experiment.id}
-              variants={revealVariants}
-              data-lab-experiment={experiment.id}
-              className="group/experiment border-b border-[var(--border)]"
-              onPointerEnter={() =>
-                window.dispatchEvent(
-                  new CustomEvent("portfolio:focus", { detail: `lab:${experiment.id}` }),
-                )
-              }
-              onFocusCapture={() =>
-                window.dispatchEvent(
-                  new CustomEvent("portfolio:focus", { detail: `lab:${experiment.id}` }),
-                )
-              }
-              onPointerLeave={() =>
-                window.dispatchEvent(new CustomEvent("portfolio:focus", { detail: "" }))
-              }
-            >
-              <button
-                type="button"
-                onClick={() => {
-                  unlock("lab-explorer");
-                  window.dispatchEvent(
-                    new CustomEvent("portfolio:focus", { detail: `lab:${experiment.id}` }),
-                  );
-                  setActiveExperiment(experiment.id);
-                }}
-                aria-haspopup="dialog"
-                aria-controls="lab-experiment-dialog"
-                aria-label={`Abrir ${experiment.name}. ${experiment.description}`}
-                style={
-                  { "--experiment-accent": experiment.accent } as CSSProperties
+        <div className="lab-showcase">
+
+          <motion.ol
+            variants={staggerVariants}
+            initial={prefersReducedMotion ? false : "hidden"}
+            whileInView="visible"
+            viewport={{ once: true, amount: 0.08 }}
+            className="mt-8 border-t border-[var(--border)]"
+          >
+            {experiments.map((experiment, index) => (
+              <motion.li
+                key={experiment.id}
+                variants={revealVariants}
+                data-lab-experiment={experiment.id}
+                className="group/experiment border-b border-[var(--border)]"
+                onPointerEnter={() =>
+                  emitSceneFocus("lab", `lab:${experiment.id}`)
                 }
-                className="group flex min-h-24 w-full items-center gap-3 py-5 text-left focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--experiment-accent)] sm:min-h-28 sm:gap-7"
+                onFocusCapture={() =>
+                  emitSceneFocus("lab", `lab:${experiment.id}`)
+                }
+                onPointerLeave={() =>
+                  emitSceneFocus("lab", "")
+                }
               >
-                <span aria-hidden="true" className="lab-depth-mark" />
-                <span className="w-7 shrink-0 font-mono text-xs tabular-nums text-[var(--text-muted)]">
-                  {(index + 1).toString().padStart(2, "0")}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-lg tracking-tight text-[var(--text-primary)] transition-transform duration-200 group-hover:translate-x-1 sm:text-xl">
-                    {experiment.name}
+                <button
+                  type="button"
+                  onClick={() => {
+                    unlock("lab-explorer");
+                    emitSceneFocus("lab", `lab:${experiment.id}`);
+                    setActiveExperiment(experiment.id);
+                  }}
+                  aria-haspopup="dialog"
+                  aria-controls="lab-experiment-dialog"
+                  style={
+                    { "--experiment-accent": experiment.accent } as CSSProperties
+                  }
+                  className="group flex min-h-24 w-full items-center gap-3 py-5 text-left focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--experiment-accent)] sm:min-h-28 sm:gap-7"
+                >
+                  <span aria-hidden="true" className="lab-depth-mark" />
+                  <span aria-hidden="true" className="w-7 shrink-0 font-mono text-xs tabular-nums text-[var(--text-muted)]">
+                    {(index + 1).toString().padStart(2, "0")}
                   </span>
-                  <span className="mt-1 block text-xs leading-5 text-[var(--text-secondary)] sm:text-sm">
-                    {experiment.description}
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-lg tracking-tight text-[var(--text-primary)] transition-transform duration-200 group-hover:translate-x-1 sm:text-xl">
+                      {experiment.name}
+                    </span>
+                    <span className="mt-1 block text-xs leading-5 text-[var(--text-secondary)] sm:text-sm">
+                      {experiment.description}
+                    </span>
                   </span>
-                </span>
-                <span className="hidden shrink-0 text-[10px] uppercase tracking-[0.16em] text-[var(--text-muted)] sm:inline">
-                  {experiment.kind} · {experiment.controls}
-                </span>
-                <ExperimentPreview experiment={experiment} />
-                <ArrowUpRight
-                  size={16}
-                  aria-hidden="true"
-                  className="shrink-0 text-[var(--text-muted)] transition-[transform,color] duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[var(--experiment-accent)]"
-                />
-              </button>
-            </motion.li>
-          ))}
-        </motion.ol>
+                  <span className="lab-controls-summary hidden shrink-0 text-[10px] uppercase tracking-[0.16em] text-[var(--text-muted)] sm:inline">
+                    {experiment.kind} · {experiment.controls}
+                  </span>
+                  <ExperimentPreview experiment={experiment} />
+                  <ArrowUpRight
+                    size={16}
+                    aria-hidden="true"
+                    className="shrink-0 text-[var(--text-muted)] transition-[transform,color] duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[var(--experiment-accent)]"
+                  />
+                </button>
+              </motion.li>
+            ))}
+          </motion.ol>
+        </div>
       </div>
 
       <dialog
         ref={dialogRef}
         id="lab-experiment-dialog"
         aria-labelledby="lab-dialog-title"
-        onClose={() => setActiveExperiment(null)}
         onCancel={(event) => {
           event.preventDefault();
           closeExperiment();

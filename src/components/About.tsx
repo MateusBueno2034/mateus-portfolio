@@ -1,3 +1,4 @@
+import { emitSceneFocus } from "../lib/sceneEvents";
 import { useRef } from "react";
 import { motion, useReducedMotion, useScroll, useSpring, useTransform } from "motion/react";
 import {
@@ -11,7 +12,6 @@ import { usePortraitDrag } from "../lib/usePortraitDrag";
 const profileImage = `${import.meta.env.BASE_URL}images/profile/mateus.webp`;
 
 const profileDetails = [
-  { label: "Idade", value: "20 anos" },
   { label: "Origem", value: "Vianópolis, Goiás" },
   { label: "Universidade", value: "UniEVANGÉLICA · Anápolis" },
 ];
@@ -47,12 +47,9 @@ export function About() {
       <div className="site-container">
         <div className="flex items-center justify-between border-y border-[var(--border)] py-4">
           <p className="eyebrow">Sobre / trajetória</p>
-          <span className="text-[0.65rem] uppercase tracking-[0.16em] text-[var(--text-muted)]">
-            01 — 04
-          </span>
         </div>
 
-        <header className="grid gap-6 py-12 sm:py-16 lg:grid-cols-12 lg:items-end lg:gap-10 lg:py-20">
+        <header className="chapter-header grid gap-6 py-12 sm:py-16 lg:grid-cols-12 lg:items-end lg:gap-10 lg:py-20">
           <motion.h2
             id="about-title"
             variants={revealVariants}
@@ -69,6 +66,7 @@ export function About() {
           <p className="text-xs uppercase leading-6 tracking-[0.13em] text-[var(--text-muted)] lg:col-span-3 lg:pb-2 lg:text-right">
             Uma trajetória em desenvolvimento
           </p>
+
         </header>
 
         <div className="grid items-start gap-12 lg:grid-cols-12 lg:gap-14">
@@ -84,16 +82,14 @@ export function About() {
               className="max-w-xl text-lg leading-8 text-[var(--text-primary)] sm:text-xl sm:leading-9"
             >
               Sou Mateus, estudante de Engenharia de Software na
-              UniEVANGÉLICA, em Anápolis. Tenho 20 anos e me interesso por
-              tecnologia, interfaces modernas e soluções digitais funcionais.
+              UniEVANGÉLICA, em Anápolis. Desenvolvo interfaces web e me interesso por como as decisões de dados e interação afetam a experiência de quem usa o produto.
             </motion.p>
             <motion.p
               variants={revealVariants}
               className="mt-5 max-w-lg text-sm leading-7 text-[var(--text-secondary)] sm:text-base sm:leading-8"
             >
               Minha trajetória passa pela lógica de programação, por estudos
-              de front-end e pela graduação. Hoje, essa base também ganha forma
-              em projetos como o SpeakUp.
+              de front-end e pela graduação. No Finora, essa base aparece na persistência local. No MesaFlow, ela se estende à organização das operações e às permissões de acesso.
             </motion.p>
 
             <motion.dl
@@ -209,17 +205,13 @@ export function About() {
                 key={`${year}-${title}`}
                 variants={revealVariants}
                 onPointerEnter={() =>
-                  window.dispatchEvent(
-                    new CustomEvent("portfolio:focus", { detail: `about:${index}` }),
-                  )
+                  emitSceneFocus("sobre", `about:${index}`)
                 }
                 onPointerLeave={() =>
-                  window.dispatchEvent(new CustomEvent("portfolio:focus", { detail: "" }))
+                  emitSceneFocus("sobre", "")
                 }
                 onFocusCapture={() =>
-                  window.dispatchEvent(
-                    new CustomEvent("portfolio:focus", { detail: `about:${index}` }),
-                  )
+                  emitSceneFocus("sobre", `about:${index}`)
                 }
                 className="relative border-l border-[var(--border-strong)] pl-5 lg:border-l-0 lg:border-t lg:pl-0 lg:pr-6 lg:pt-5"
               >

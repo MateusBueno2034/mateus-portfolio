@@ -1,235 +1,199 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { gsap } from "gsap";
-import { revealVariants, staggerVariants, motionTransitions } from "../lib/motion";
+import { ArrowRight, Volume2, VolumeX, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
+import { useReducedMotion } from "motion/react";
 import { useAudio } from "../lib/audio";
+import { CHARGE_DECAY_TIME, INITIALIZE_TIME, openingChapter, openingChapters, openingTiming } from "../lib/opening";
 
-const HOLD_DURATION = 2200;
-const PortfolioScene = lazy(() =>
-  import("./3d/PortfolioScene").then((module) => ({
-    default: module.PortfolioScene,
-  })),
-);
+export interface IntroSignal {
+  progress: number;
+  releasedAt: number;
+  openedAt: number;
+}
 
-export function Intro() {
-  const motionPreference = useReducedMotion();
-  const prefersReducedMotion =
-    motionPreference ??
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const introRef = useRef<HTMLDivElement>(null);
-  const holdButtonRef = useRef<HTMLButtonElement>(null);
-  const holdFrame = useRef<number | null>(null);
-  const holdStartedAt = useRef(0);
-  const [isVisible, setIsVisible] = useState(true);
-  const [isHolding, setIsHolding] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [isReleasing, setIsReleasing] = useState(false);
-  const {
-    startIntroCharge,
-    updateIntroCharge,
-    cancelIntroCharge,
-    completeIntroCharge,
-  } = useAudio();
+type Phase = "ready" | "charging" | "decay" | "release";
+type Input = "pointer" | "keyboard" | "assisted";
 
-  const completeEntry = useCallback(() => {
-    setIsReleasing(true);
-    completeIntroCharge();
-    const timeline = gsap.timeline({
-      onComplete: () => setIsVisible(false),
-    });
-    timeline.to(introRef.current, {
-      yPercent: -100,
-      opacity: 0,
-      delay: prefersReducedMotion ? 0.06 : 0.82,
-      duration: prefersReducedMotion ? 0.18 : 0.78,
-      ease: "power3.inOut",
-    });
-  }, [completeIntroCharge, prefersReducedMotion]);
+export function Intro({ signal, onLanding, onExit }: {
+  signal: MutableRefObject<IntroSignal>;
+  onLanding: () => void;
+  onExit: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const meter = useRef<HTMLDivElement>(null);
+  const animation = useRef(0);
+  const input = useRef<Input | null>(null);
+  const phaseRef = useRef<Phase>("ready");
+  const landed = useRef(false);
+  const completed = useRef(false);
+  const reduced = useReducedMotion() ?? false;
+  const [phase, setPhase] = useState<Phase>("ready");
+  const [chapter, setChapter] = useState(0);
+  const { enabled, toggle, prepareOpening, startOpening, cancelOpening, play } = useAudio();
 
-  const stopHolding = useCallback(() => {
-    if (isReleasing) return;
-    setIsHolding(false);
-    if (holdFrame.current !== null) {
-      cancelAnimationFrame(holdFrame.current);
-      holdFrame.current = null;
-    }
-    if (progress < 1) cancelIntroCharge();
-    setProgress(0);
-  }, [cancelIntroCharge, isReleasing, progress]);
+  const changePhase = useCallback((next: Phase) => {
+    phaseRef.current = next;
+    setPhase(next);
+  }, []);
+  const update = useCallback((progress: number) => {
+    signal.current.progress = progress;
+    meter.current?.style.setProperty("--charge", progress.toFixed(3));
+    window.dispatchEvent(new Event("portfolio:render"));
+  }, [signal]);
 
-  const updateHold = useCallback(
-    (now: number) => {
-      const next = Math.min(1, (now - holdStartedAt.current) / HOLD_DURATION);
-      setProgress(next);
-      updateIntroCharge(next);
-      if (next >= 1) {
-        holdFrame.current = null;
-        setIsHolding(false);
-        completeEntry();
-        return;
-      }
-      holdFrame.current = requestAnimationFrame(updateHold);
-    },
-    [completeEntry, updateIntroCharge],
-  );
-
-  const startHolding = useCallback(() => {
-    if (isReleasing || isHolding) return;
-    setIsHolding(true);
-    holdStartedAt.current = performance.now();
-    startIntroCharge();
-    holdFrame.current = requestAnimationFrame(updateHold);
-  }, [isHolding, isReleasing, startIntroCharge, updateHold]);
+  const interrupt = useCallback(() => {
+    if (phaseRef.current !== "charging") return;
+    input.current = null;
+    cancelAnimationFrame(animation.current);
+    const stored = signal.current.progress;
+    const start = performance.now();
+    cancelOpening(CHARGE_DECAY_TIME / 1000);
+    changePhase("decay");
+    const decay = (now: number) => {
+      const age = Math.max(0, Math.min(1, (now - start) / CHARGE_DECAY_TIME));
+      update(stored * (1 - age) ** 2);
+      if (age < 1) animation.current = requestAnimationFrame(decay);
+      else changePhase("ready");
+    };
+    animation.current = requestAnimationFrame(decay);
+  }, [cancelOpening, changePhase, signal, update]);
 
   useEffect(() => {
-    if (!isVisible) return;
-    const previousOverflow = document.body.style.overflow;
+    const element = dialog.current;
+    if (!element) return;
+    const priorFocus = document.activeElement;
+    const overflow = document.body.style.overflow;
+    const visibility = () => {
+      if (!document.hidden) return;
+      interrupt();
+      if (phaseRef.current === "release" || phaseRef.current === "decay") cancelOpening();
+    };
+    element.showModal();
     document.body.style.overflow = "hidden";
-    holdButtonRef.current?.focus();
-    const cancelOnBlur = () => {
-      if (holdFrame.current !== null) {
-        cancelAnimationFrame(holdFrame.current);
-        holdFrame.current = null;
-      }
-      setIsHolding(false);
-      setProgress(0);
-      cancelIntroCharge();
-    };
-    const cancelWhenHidden = () => {
-      if (document.hidden) stopHolding();
-    };
-    window.addEventListener("blur", cancelOnBlur);
-    document.addEventListener("visibilitychange", cancelWhenHidden);
+    element.querySelector<HTMLElement>("[data-intro-focus]")?.focus({ preventScroll: true });
+    window.addEventListener("blur", interrupt);
+    document.addEventListener("visibilitychange", visibility);
     return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("blur", cancelOnBlur);
-      document.removeEventListener("visibilitychange", cancelWhenHidden);
-      if (holdFrame.current !== null) cancelAnimationFrame(holdFrame.current);
+      cancelAnimationFrame(animation.current);
+      if (!completed.current) cancelOpening();
+      window.removeEventListener("blur", interrupt);
+      document.removeEventListener("visibilitychange", visibility);
+      if (element.open) element.close();
+      document.body.style.overflow = overflow;
+      const target = !landed.current && priorFocus instanceof HTMLElement && priorFocus !== document.body && priorFocus.isConnected
+        ? priorFocus : document.getElementById("hero-title");
+      target?.focus({ preventScroll: true });
     };
-  }, [cancelIntroCharge, isVisible]);
+  }, [cancelOpening, interrupt]);
+
+  useEffect(() => {
+    if (enabled && !reduced) prepareOpening();
+  }, [enabled, reduced, prepareOpening]);
+
+  const skip = () => {
+    cancelOpening();
+    onExit();
+  };
+
+  const initialize = (method: Input) => {
+    if (phaseRef.current === "charging" || phaseRef.current === "release") return;
+    if (reduced) {
+      play("confirm");
+      onExit();
+      return;
+    }
+    cancelAnimationFrame(animation.current);
+    input.current = method;
+    changePhase("charging");
+    const start = performance.now();
+    startOpening(start);
+    const stored = signal.current.progress;
+    const advance = (now: number) => {
+      const elapsed = Math.max(0, Math.min(1, (now - start) / INITIALIZE_TIME));
+      const progress = Math.max(stored * Math.exp(-elapsed * 12), elapsed ** 1.23);
+      update(progress);
+      if (elapsed < 1) {
+        animation.current = requestAnimationFrame(advance);
+        return;
+      }
+      input.current = null;
+      const release = start + INITIALIZE_TIME;
+      signal.current.releasedAt = release;
+      changePhase("release");
+      let landing = false;
+      let currentChapter = 0;
+      const sequence = (time: number) => {
+        const elapsed = time - release;
+        const next = openingChapter(elapsed);
+        if (currentChapter !== next) {
+          currentChapter = next;
+          setChapter(next);
+        }
+        if (!landing && elapsed >= openingTiming.landing) {
+          landing = true;
+          landed.current = true;
+          onLanding();
+        }
+        if (elapsed >= openingTiming.exit) {
+          completed.current = true;
+          onExit();
+        } else animation.current = requestAnimationFrame(sequence);
+      };
+      animation.current = requestAnimationFrame(sequence);
+    };
+    animation.current = requestAnimationFrame(advance);
+  };
 
   return (
-    <AnimatePresence initial={false}>
-      {isVisible && (
-        <motion.div
-          key="portfolio-intro"
-          ref={introRef}
-          initial={false}
-          animate={{ y: 0, opacity: 1 }}
-          exit={{ y: -8, opacity: 0, transition: motionTransitions.exit }}
-          className="fixed inset-0 z-[100] flex flex-col justify-between overflow-hidden bg-[var(--background-primary)] py-7 sm:py-10"
-          style={{ pointerEvents: isReleasing ? "none" : "auto" }}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Introdução ao portfólio de Mateus Henrique"
-        >
-          <div className="site-container relative z-10 flex items-center justify-between">
-            <span className="text-xs font-medium tracking-[0.18em] text-[var(--text-secondary)]">
-              M<span className="text-[var(--accent)]">.</span>
-            </span>
-            <span className="text-[0.65rem] font-medium uppercase tracking-[0.16em] text-[var(--text-muted)]">
-              Entrada interativa
-            </span>
+    <dialog ref={dialog} className="intro-dialog intro-shell intro-cinematic" aria-labelledby="intro-heading"
+      aria-describedby="intro-instructions" data-phase={phase} data-condensed={reduced} data-chapter={chapter}
+      onCancel={(event) => { event.preventDefault(); skip(); }}>
+      <div className="intro-layout">
+        <header className="intro-header">
+          <span className="intro-signature">Mateus Bueno</span>
+          <div className="intro-controls">
+            <button type="button" className="intro-quiet" aria-pressed={enabled} onClick={toggle}>
+              {enabled ? <Volume2 size={16} aria-hidden="true" /> : <VolumeX size={16} aria-hidden="true" />}
+              <span>Som {enabled ? "ligado" : "desligado"}</span>
+            </button>
+            <button type="button" className="intro-quiet" onClick={skip}>Pular <X size={16} aria-hidden="true" /></button>
           </div>
-
-          <motion.div
-            className="site-container relative z-10 w-full"
-            variants={staggerVariants}
-            initial={prefersReducedMotion ? false : "hidden"}
-            animate="visible"
-            transition={{ delay: prefersReducedMotion ? 0 : 2.4 }}
-          >
-            <motion.p variants={revealVariants} className="eyebrow mb-5 sm:mb-7">
-              Portfólio · 2026
-            </motion.p>
-            <motion.h1
-              variants={revealVariants}
-              transition={{ duration: 1.2, delay: prefersReducedMotion ? 0 : 0.25 }}
-              className="max-w-5xl text-[clamp(2.75rem,10vw,8rem)] font-medium leading-[0.92] tracking-[-0.075em] text-[var(--text-primary)]"
-            >
-              Mateus Henrique
-              <br />
-              <span className="text-[var(--text-secondary)]">
-                Bueno de Carvalho
-              </span>
-            </motion.h1>
-            <motion.div
-              initial={prefersReducedMotion ? false : { scaleX: 0 }}
-              animate={{ scaleX: 1 }}
-              transition={{ ...motionTransitions.standard, delay: prefersReducedMotion ? 0 : 0.2 }}
-              className="mt-7 h-px w-full max-w-5xl origin-left bg-[var(--border-strong)] sm:mt-9"
-            />
-            <motion.p
-              variants={revealVariants}
-              transition={{ duration: 0.9, delay: prefersReducedMotion ? 0 : 0.45 }}
-              className="mt-5 text-xs tracking-[0.08em] text-[var(--text-secondary)] sm:mt-6 sm:text-sm"
-            >
-              Engenharia de Software <span className="px-2 text-[var(--text-muted)]">/</span> Desenvolvimento Front-End
-            </motion.p>
-          </motion.div>
-
-          <Suspense fallback={null}>
-            <PortfolioScene
-              variant="intro"
-              interactive={!prefersReducedMotion}
-              interactionProgress={progress}
-              releasing={isReleasing}
-              className="pointer-events-none absolute inset-0 opacity-45"
-            />
-          </Suspense>
-
-          <div className="site-container relative z-10 flex flex-col gap-5 text-[0.65rem] uppercase tracking-[0.14em] text-[var(--text-muted)] sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <span className="block">Design · Código · Experiência</span>
-              <span className="mt-3 block text-[var(--text-secondary)]">
-                {isHolding ? "Energia acumulada" : "A passagem está aguardando você"}
-              </span>
-            </div>
-            <button
-              ref={holdButtonRef}
-              type="button"
-              aria-label="Segure para liberar o acesso ao portfólio"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.round(progress * 100)}
-              aria-describedby="intro-hold-instructions"
+        </header>
+        <div className="intro-copy">
+          <p className="intro-kicker">Portfólio de desenvolvimento</p>
+          <h1 id="intro-heading">Sistema em<br />formação<span>.</span></h1>
+          <p id="intro-instructions">{reduced ? "Engenharia de Software e projetos web de Mateus Henrique Bueno de Carvalho." : "Segure com o ponteiro, Espaço ou Enter. Também é possível iniciar sem segurar."}</p>
+          <div className="intro-actions">
+            <button type="button" className="intro-start" data-intro-focus data-audio-hover aria-disabled={phase === "release"}
+              onContextMenu={(event) => { if (!reduced) event.preventDefault(); }}
               onPointerDown={(event) => {
-                event.preventDefault();
-                startHolding();
+                if (reduced || !event.isPrimary || event.button !== 0 || phaseRef.current === "release") return;
+                event.currentTarget.setPointerCapture(event.pointerId);
+                initialize("pointer");
               }}
-              onPointerUp={stopHolding}
-              onPointerCancel={stopHolding}
-              onPointerLeave={stopHolding}
+              onPointerUp={() => { if (input.current === "pointer") interrupt(); }}
+              onPointerCancel={() => { if (input.current === "pointer") interrupt(); }}
+              onLostPointerCapture={() => { if (input.current === "pointer") interrupt(); }}
               onKeyDown={(event) => {
-                if (event.key === " " || event.key === "Enter") {
-                  event.preventDefault();
-                  startHolding();
-                }
+                if (reduced || (event.key !== " " && event.key !== "Enter")) return;
+                event.preventDefault();
+                if (!event.repeat) initialize("keyboard");
               }}
               onKeyUp={(event) => {
-                if (event.key === " " || event.key === "Enter") {
-                  event.preventDefault();
-                  stopHolding();
-                }
+                if (reduced || (event.key !== " " && event.key !== "Enter")) return;
+                event.preventDefault();
+                if (input.current === "keyboard") interrupt();
               }}
-              onContextMenu={(event) => event.preventDefault()}
-              className="focus-state group relative flex min-h-14 min-w-64 items-center justify-center overflow-hidden border border-[var(--border-strong)] px-6 text-[0.65rem] font-medium tracking-[0.16em] text-[var(--text-primary)] transition-colors hover:border-[var(--accent)]"
-            >
-              <span
-                aria-hidden="true"
-                className="absolute inset-0 origin-left bg-[var(--accent-muted)] transition-transform duration-75"
-                style={{ transform: `scaleX(${progress})` }}
-              />
-              <span className="relative z-10">
-                {isReleasing ? "Acesso liberado" : "Segure para liberar o acesso"}
-              </span>
+              onBlur={() => { if (input.current === "keyboard") interrupt(); }}
+              onClick={(event) => { if (reduced || event.detail === 0) initialize("assisted"); }}>
+              {reduced ? "Abrir portfólio" : phase === "release" ? openingChapters[chapter].phase : phase === "charging" ? "Carregando sistema" : "Segure para inicializar"}
+              <ArrowRight size={18} aria-hidden="true" />
             </button>
-            <span id="intro-hold-instructions" className="sr-only" aria-live="polite">
-              {Math.round(progress * 100)} por cento carregado. Use o mouse, toque, Espaço ou Enter e mantenha pressionado por aproximadamente dois segundos.
-            </span>
+            {!reduced && <button type="button" className="intro-assist" disabled={phase === "charging" || phase === "release"} onClick={() => initialize("assisted")}>Iniciar sem segurar</button>}
           </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+          <div className="intro-meter intro-progress" ref={meter} aria-hidden="true" />
+          <span role="status" className="sr-only">{phase === "release" ? "Carga completa. Iniciando sequência de abertura." : ""}</span>
+        </div>
+      </div>
+    </dialog>
   );
 }

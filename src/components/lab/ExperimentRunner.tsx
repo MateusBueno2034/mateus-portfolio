@@ -3,6 +3,7 @@ import type { ComponentType } from "react";
 import type { ExperimentId } from "./experiments";
 import { useAchievements } from "../../lib/achievements";
 import { experiments } from "./experiments";
+import { OptionalFeatureBoundary } from "../OptionalFeatureBoundary";
 import { useAudio } from "../../lib/audio";
 
 const gameComponents: Record<ExperimentId, ComponentType> = {
@@ -31,6 +32,7 @@ export function ExperimentRunner({
   const SelectedExperiment = gameComponents[experimentId];
 
   return (
+    <OptionalFeatureBoundary key={experimentId} fallback={<p role="status" className="py-8">Não foi possível carregar este experimento. Feche a janela para voltar ao Lab.</p>}>
     <Suspense
       fallback={
         <p className="py-12 text-center text-sm text-[var(--text-secondary)]" role="status">
@@ -40,5 +42,6 @@ export function ExperimentRunner({
     >
       <SelectedExperiment />
     </Suspense>
+    </OptionalFeatureBoundary>
   );
 }

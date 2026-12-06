@@ -9,9 +9,9 @@ import { useAudio } from "../lib/audio";
 
 const links = [
   { href: "#hero", label: "Início" },
+  { href: "#projetos", label: "Projetos" },
   { href: "#sobre", label: "Sobre" },
   { href: "#tecnologias", label: "Tecnologias" },
-  { href: "#projetos", label: "Projetos" },
   { href: "#lab", label: "Lab" },
   { href: "#cursos", label: "Cursos" },
 ];
@@ -120,7 +120,7 @@ export function Navbar() {
   const handleNavigate = (id: string) => {
     setActiveSection(id);
     play("navigate");
-    closeMenu();
+    if (open) closeMenu();
   };
 
   const linkClass = (id: string) =>
@@ -167,17 +167,17 @@ export function Navbar() {
       }`}
     >
       <div
-        className={`relative z-20 mx-auto flex max-w-7xl items-center justify-between px-5 transition-[height] duration-[var(--motion-duration-standard)] sm:px-8 lg:px-10 ${
+        className={`relative z-20 mx-auto flex max-w-7xl items-center justify-between gap-1 px-3 transition-[height] duration-[var(--motion-duration-standard)] sm:px-8 lg:px-10 ${
           scrolled ? "h-16" : "h-[4.5rem]"
         }`}
       >
         <a
           href="#hero"
           onClick={() => handleNavigate("hero")}
-          aria-label="Mateus — início"
+          aria-label="M. Mateus Bueno, início"
           className="focus-state inline-flex min-h-11 items-center gap-2.5 rounded-sm"
         >
-          <span className="text-lg font-medium tracking-[-0.06em] text-[var(--text-primary)]">
+          <span aria-hidden="true" className="text-lg font-medium tracking-[-0.06em] text-[var(--text-primary)]">
             M<span className="text-[var(--accent)]">.</span>
           </span>
           <span className="hidden text-sm tracking-wide text-[var(--text-secondary)] sm:inline">
