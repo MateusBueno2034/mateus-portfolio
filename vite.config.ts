@@ -1,7 +1,8 @@
 import { defineConfig, loadEnv } from "vite";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { projects } from "./src/lib/projects";
+import { featuredProjects } from "./src/lib/projects";
+import { complementaryProjects } from "./src/lib/complementaryProjects";
 
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (character) => (
   { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[character]!
@@ -17,12 +18,17 @@ export default defineConfig(({ mode }) => {
       {
         name: "professional-fallback",
         transformIndexHtml(html) {
-          const items = projects.map(({ name, solution, demoUrl, githubUrl, status }) => {
+          const items = featuredProjects.map(({ name, solution, demoUrl, githubUrl, status }) => {
             const link = demoUrl ?? githubUrl;
             const title = link ? `<a href="${escapeHtml(link)}">${escapeHtml(name)}</a>` : escapeHtml(name);
             return `<li>${title} (${escapeHtml(status)}). ${escapeHtml(solution)}</li>`;
           });
-          return html.replace("<!-- project-fallback -->", items.join("\n          "));
+          const complementaryItems = complementaryProjects.map(({ name, summary, technologies, githubUrl }) =>
+            `<li><a href="${escapeHtml(githubUrl)}">${escapeHtml(name)}</a>. ${escapeHtml(summary)} ${escapeHtml(technologies.join(" · "))}</li>`,
+          );
+          return html
+            .replace("<!-- project-fallback -->", items.join("\n          "))
+            .replace("<!-- complementary-project-fallback -->", complementaryItems.join("\n          "));
         },
       },
     ],

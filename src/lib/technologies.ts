@@ -24,7 +24,7 @@ const details: Record<string, readonly [area: TechnologyArea, description: strin
   CustomTkinter: ["Desktop", "Componentes Tk usados nas interfaces gráficas em Python."],
   PyInstaller: ["Ferramentas", "Empacotamento dos aplicativos Python para distribuição portátil no Windows."],
   pytest: ["Ferramentas", "Testes com arquivos temporários, regras de organização e sondagens simuladas."],
-  C17: ["Linguagens", "Núcleo de estoque em C com persistência binária e consistência dos saldos."],
+  C: ["Linguagens", "Núcleo de estoque em C17 com persistência binária e consistência dos saldos."],
   "Win32 API": ["Desktop", "Janela e controles nativos do StockManager no Windows."],
   CMake: ["Ferramentas", "Configuração de builds em C e integração com a suíte CTest."],
   CTest: ["Ferramentas", "Execução de testes do núcleo em C em bases temporárias."],
@@ -40,7 +40,7 @@ const details: Record<string, readonly [area: TechnologyArea, description: strin
   Channels: ["Redes e processamento", "Comunicação entre etapas do processamento concorrente."],
   CSV: ["Dados", "Formato de exportação dos resultados de análise e filtros."],
   JSON: ["Dados", "Interpretação de logs em JSON Lines e exportação estruturada."],
-  "Java 21": ["Linguagens", "Implementação da API de estoque e suas regras de negócio."],
+  Java: ["Linguagens", "Implementação da API de estoque e suas regras de negócio em Java 21."],
   "Spring Boot": ["Back-end", "Camada HTTP, validação de requisições e tratamento de erros da API."],
   "Spring Data JPA": ["Back-end", "Repositórios e operações transacionais sobre os dados relacionais."],
   Hibernate: ["Back-end", "Mapeamento das entidades e acesso relacional via JPA."],
@@ -57,9 +57,17 @@ export const featuredTechnologyNames = [...new Set([
   "Node.js", "Python",
 ])];
 
+const projectTechnologies = projects.map(project => ({
+  project,
+  names: [
+    ...project.technologies.map(name => name === "C17" ? "C" : name),
+    ...("supportingTechnologies" in project ? project.supportingTechnologies : []),
+  ],
+}));
+
 export const technologies = [...new Set([
   ...featuredTechnologyNames,
-  ...projects.flatMap(({ technologies }) => technologies),
+  ...projectTechnologies.flatMap(({ names }) => names),
   "Git", "GitHub",
 ])].map((name) => {
   const [category, description] = details[name] ?? ["Ferramentas", "Tecnologia usada nos projetos relacionados."];
@@ -67,6 +75,8 @@ export const technologies = [...new Set([
     name,
     category,
     description,
-    projects: projects.filter(project => project.technologies.includes(name) || ((name === "Git" || name === "GitHub") && project.githubUrl)),
+    projects: projectTechnologies
+      .filter(({ project, names }) => names.includes(name) || ((name === "Git" || name === "GitHub") && project.githubUrl))
+      .map(({ project }) => project),
   };
 });

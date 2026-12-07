@@ -192,6 +192,21 @@
 }
 .technical-heading > p:last-child { color: var(--text-secondary); }
 .technology-layout { padding-block: clamp(1rem, 3vw, 2.8rem); display: grid; gap: 1rem; align-items: start; }
+.technology-area {
+  display: grid;
+  gap: .5rem;
+  min-width: 0;
+}
+.technology-area label { color: var(--text-secondary); font-size: .85rem; }
+.technology-area select {
+  width: min(100%, 16rem);
+  min-height: 2.75rem;
+  padding-inline: .7rem;
+  border: 1px solid var(--border-strong);
+  background: var(--background-primary);
+  color: var(--text-primary);
+}
+.technology-area .technology-choices { margin-top: .25rem; }
 .technology-choices { display: flex; flex-wrap: wrap; gap: .45rem; }
 .technology-choices button {
   background: var(--background-primary); border: 1px solid var(--border-strong); min-height: 2.75rem;

@@ -4,7 +4,7 @@ import { featuredProjects, projectAnchor, projectImage, projectNumber, type Proj
 import { useAchievements } from "../lib/achievements";
 import { useAudio } from "../lib/audio";
 import { emitSceneFocus } from "../lib/sceneEvents";
-import { EngineeringGallery } from "./EngineeringGallery";
+import { ComplementaryProjects } from "./ComplementaryProjects";
 
 export function Projects() {
   const section = useRef<HTMLElement>(null);
@@ -20,7 +20,7 @@ export function Projects() {
       const current = entries.find((entry) => entry.isIntersecting);
       if (current) showcase(current.target.id.slice("projeto-".length));
     }, { rootMargin: "-28% 0px -46% 0px" });
-    section.current.querySelectorAll("article").forEach((article) => observer.observe(article));
+    section.current.querySelectorAll(".project-case").forEach((article) => observer.observe(article));
     return () => observer.disconnect();
   }, [showcase]);
 
@@ -38,7 +38,7 @@ export function Projects() {
 
         </header>
         {featuredProjects.map((project, index) => <ProjectCase key={project.id} project={project} index={index} onFocusProject={showcase} />)}
-        <EngineeringGallery onFocusProject={showcase} />
+        <ComplementaryProjects />
       </div>
     </section>
   );

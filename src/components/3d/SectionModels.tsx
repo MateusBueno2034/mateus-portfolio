@@ -2,7 +2,7 @@ import { Suspense, useEffect, useMemo, useRef, useState, type MutableRefObject }
 import { useFrame, useLoader } from "@react-three/fiber";
 import { BufferGeometry, CatmullRomCurve3, Group, MathUtils, SRGBColorSpace, TextureLoader, Vector3 } from "three";
 import { worldSections, type WorldSection } from "../../lib/sceneEvents";
-import { featuredProjects, projects, projectImage, type Project } from "../../lib/projects";
+import { featuredProjects, projectImage, type Project } from "../../lib/projects";
 import { featuredTechnologyNames } from "../../lib/technologies";
 import { timeline } from "../../lib/timeline";
 import { experiments } from "../lab/experiments";
@@ -30,8 +30,6 @@ function ExhibitScreen({ project, mobile = false }: { project: Project; mobile?:
 
 const exhibitFinishes: Partial<Record<string, Finish>> = {
   finora: "ceramic", mesaflow: "champagne", smokehouse: "ember",
-  fileorganizer: "titanium", stockmanager: "ceramic", networkmonitor: "titanium",
-  databaselab: "champagne", loganalyzer: "ceramic", inventoryapi: "ember",
 };
 const mesaSockets = [[-.43,.38,.07],[.39,.28,.43],[-.4,-.28,.30],[.32,-.5,.04]] as const;
 const mesaLinks = new CatmullRomCurve3(mesaSockets.map(([x,y,z]) => new Vector3(x,y,z))).getPoints(30);
@@ -44,11 +42,11 @@ function Gallery({ input }: { input: Input }) {
   const current = useRef<Group>(null);
   const previous = useRef(0);
   const progress = useRef(1);
-  const project = projects[selected] ?? projects[0];
+  const project = featuredProjects[selected] ?? featuredProjects[0];
   const finish = exhibitFinishes[project.id] ?? "titanium";
   useFrame(({ clock }, delta) => {
     if (!isInView(input, "projetos")) return;
-    const index = projects.findIndex(({ id }) => input.current.focus.projetos === id);
+    const index = featuredProjects.findIndex(({ id }) => input.current.focus.projetos === id);
     if (index >= 0 && previous.current !== index) {
       previous.current = index;
       progress.current = 0;
@@ -101,7 +99,7 @@ function Gallery({ input }: { input: Input }) {
           <group ref={current}><Part shape="blade" finish="champagne" scale={[.12,.17,.45]} /></group>
           <Part shape="fork" finish="ceramic" scale={[.88,.31,.7]} position={[0,.02,-.09]} rotation-z={1.27} />
         </>
-      ) : selected < featuredProjects.length ? (
+      ) : (
         <>
           <group rotation-z={-.17} position={[.18,.18,.51]}>
             <Part shape="frame" finish={finish} scale={[.48,1.48,.64]} />
@@ -111,13 +109,6 @@ function Gallery({ input }: { input: Input }) {
           </group>
           <Part shape="blade" finish={finish} scale={[.87,.36,.65]} position={[-.06,-.55,.08]} rotation-z={.22} />
         </>
-      ) : (
-        <group rotation-z={-.24} position={[.04,.05,.23]}>
-          <Part shape="frame" finish={finish} scale={[.76,1.33,.71]} />
-          <Part shape="plate" finish="obsidian" scale={[.60,.95,.58]} position-z={.10} />
-          {[-.27, .24].map(height => <group key={height} position={[.17,height,.32]} scale={.6}><Coupler finish={finish} /></group>)}
-          <Part shape="blade" finish={finish} scale={[1.02,.18,.48]} position={[-.46,-.55,.26]} />
-        </group>
       )}
     </group>
   </>;
