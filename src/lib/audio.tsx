@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { audioManager, type SoundName } from "./audioManager";
 
 type AudioContextValue = {
@@ -6,11 +6,10 @@ type AudioContextValue = {
   volume: number;
   toggle: () => void;
   setVolume: (volume: number) => void;
-  play: (sound: SoundName) => void;
-  startIntroCharge: () => void;
-  updateIntroCharge: (progress: number) => void;
-  cancelIntroCharge: () => void;
-  completeIntroCharge: () => void;
+  play: (sound: SoundName, position?: number) => void;
+  prepareOpening: () => void;
+  startOpening: (visualTime: number) => void;
+  cancelOpening: (fadeSeconds?: number) => void;
 };
 
 const AudioContext = createContext<AudioContextValue | null>(null);
@@ -28,14 +27,24 @@ export function AudioProvider({ children }: { children: ReactNode }) {
     audioManager.setVolume(next);
     setVolumeState(next);
   }, []);
-  const play = useCallback((sound: SoundName) => audioManager.play(sound), []);
-  const startIntroCharge = useCallback(() => audioManager.startIntroCharge(), []);
-  const updateIntroCharge = useCallback((progress: number) => audioManager.updateIntroCharge(progress), []);
-  const cancelIntroCharge = useCallback(() => audioManager.cancelIntroCharge(), []);
-  const completeIntroCharge = useCallback(() => audioManager.completeIntroCharge(), []);
+  const play = useCallback((sound: SoundName, position?: number) => audioManager.play(sound, position), []);
+  useEffect(() => {
+    if (!enabled) return;
+    const hover = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse" || !(event.target instanceof Element)) return;
+      const control = event.target.closest("[data-audio-hover]");
+      if (!control || (event.relatedTarget instanceof Node && control.contains(event.relatedTarget))) return;
+      play("hover", event.clientX / innerWidth * 2 - 1);
+    };
+    document.addEventListener("pointerover", hover, { passive: true });
+    return () => document.removeEventListener("pointerover", hover);
+  }, [enabled, play]);
+  const prepareOpening = useCallback(() => audioManager.prepareOpening(), []);
+  const startOpening = useCallback((visualTime: number) => audioManager.startOpening(visualTime), []);
+  const cancelOpening = useCallback((fadeSeconds?: number) => audioManager.cancelOpening(fadeSeconds), []);
   const value = useMemo(
-    () => ({ enabled, volume, toggle, setVolume, play, startIntroCharge, updateIntroCharge, cancelIntroCharge, completeIntroCharge }),
-    [enabled, volume, toggle, setVolume, play, startIntroCharge, updateIntroCharge, cancelIntroCharge, completeIntroCharge],
+    () => ({ enabled, volume, toggle, setVolume, play, prepareOpening, startOpening, cancelOpening }),
+    [enabled, volume, toggle, setVolume, play, prepareOpening, startOpening, cancelOpening],
   );
   return <AudioContext.Provider value={value}>{children}</AudioContext.Provider>;
 }

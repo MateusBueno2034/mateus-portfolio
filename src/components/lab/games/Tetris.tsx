@@ -121,6 +121,7 @@ export function Tetris() {
   const { play } = useAudio();
   const [game, setGame] = useState<Game>(newGame);
   const gameRef = useRef(game);
+  const boardRef = useRef<HTMLDivElement>(null);
   gameRef.current = game;
 
   const commit = (next: Game) => {
@@ -186,8 +187,9 @@ export function Tetris() {
       commit({ ...current, piece: { ...piece, y: piece.y + 1 } });
       return;
     }
-    commit(lockPiece(current));
-    play("lock");
+    const next = lockPiece(current);
+    commit(next);
+    play(next.lines > current.lines ? "line" : "lock");
   }, [play]);
 
   const hardDrop = useCallback(() => {
@@ -205,13 +207,9 @@ export function Tetris() {
       y += 1;
     }
     const distance = y - current.piece.y;
-    commit(
-      lockPiece(
-        { ...current, piece: { ...current.piece, y } },
-        distance * 2,
-      ),
-    );
-    play("drop");
+    const next = lockPiece({ ...current, piece: { ...current.piece, y } }, distance * 2);
+    commit(next);
+    play(next.lines > current.lines ? "line" : "drop");
   }, [play]);
 
   useEffect(() => {
@@ -226,6 +224,7 @@ export function Tetris() {
     const onKeyDown = (event: KeyboardEvent) => {
       const key = event.key.toLowerCase();
       if (!["arrowleft", "arrowright", "arrowdown", "arrowup", " ", "x"].includes(key)) return;
+      if (key === " " && event.target instanceof HTMLElement && event.target.closest("button, a, input, select, textarea")) return;
       event.preventDefault();
       if (key === "arrowleft") move(-1, 0);
       if (key === "arrowright") move(1, 0);
@@ -238,12 +237,15 @@ export function Tetris() {
   }, [game.status, hardDrop, move, rotatePiece]);
 
   useEffect(() => {
-    if (game.status === "over") recordBestScore("tetris", game.score);
-  }, [game.score, game.status, recordBestScore]);
+    if (game.status !== "over") return;
+    recordBestScore("tetris", game.score);
+    play("game-over");
+  }, [game.score, game.status, play, recordBestScore]);
 
   const start = () => {
     play("game-start");
     commit({ ...newGame(), status: "playing" });
+    boardRef.current?.focus({ preventScroll: true });
   };
   const visibleBoard = game.board.map((row) => [...row]);
   let ghostY = game.piece.y;
@@ -284,9 +286,11 @@ export function Tetris() {
       </p>
       <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_10rem]">
       <div
+        ref={boardRef}
+        tabIndex={0}
         role="img"
         aria-label={`Tabuleiro Tetris. Pontuação ${game.score}. Linhas completas ${game.lines}. Estado: ${game.status === "over" ? "fim de jogo" : game.status === "playing" ? "em partida" : "pronto"}.`}
-        className="tetris-board relative grid aspect-[10/18] grid-cols-10 overflow-hidden border border-white/10 bg-[#171b1c] [background-image:linear-gradient(135deg,rgb(255_255_255_/_3%),transparent_45%)]"
+        className="focus-state tetris-board relative grid aspect-[10/18] grid-cols-10 overflow-hidden border border-white/10 bg-[#171b1c] [background-image:linear-gradient(135deg,rgb(255_255_255_/_3%),transparent_45%)]"
       >
         {visibleBoard.flatMap((row, y) =>
           row.map((cell, x) => (

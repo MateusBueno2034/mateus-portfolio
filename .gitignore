@@ -48,7 +48,6 @@ coverage/
 .nyc_output/
 
 # Misc
-.env.local
 *.pem
 .cache/
 dist-ssr/
@@ -59,7 +58,6 @@ dist-ssr/
 # Output of 'npm pack'
 *.tgz
 
-# dotenv environment variables file
-.env.development.local
-.env.test.local
-.env.production.local
+# Playwright artifacts
+/playwright-report/
+/test-results/

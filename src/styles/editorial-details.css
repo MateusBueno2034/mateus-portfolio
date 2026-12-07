@@ -1,0 +1,125 @@
+.timeline-depth-line {
+  position: absolute;
+  left: 0.125rem;
+  top: 0.5rem;
+  bottom: -1.75rem;
+  width: 1px;
+  transform-origin: top;
+  background: linear-gradient(var(--accent), transparent);
+  opacity: 0.7;
+  transform: scaleY(0);
+  transition: transform 700ms var(--motion-ease-standard);
+}
+
+.group\/timeline:hover .timeline-depth-line,
+.timeline-node:hover + .timeline-depth-line {
+  transform: scaleY(1);
+}
+
+.lab-depth-mark {
+  position: absolute;
+  right: 12%;
+  width: 3rem;
+  height: 3rem;
+  border: 1px solid color-mix(in srgb, var(--experiment-accent) 48%, transparent);
+  transform: rotate(45deg) scale(0.7);
+  opacity: 0;
+  transition:
+    transform 420ms var(--motion-ease-standard),
+    opacity 420ms var(--motion-ease-standard);
+}
+
+.group\/experiment:hover .lab-depth-mark,
+.group\/experiment:focus-within .lab-depth-mark {
+  opacity: 1;
+  transform: rotate(45deg) scale(1);
+}
+
+.contact-depth-composition {
+  position: absolute;
+  right: 6%;
+  top: 16%;
+  width: min(28vw, 22rem);
+  aspect-ratio: 1;
+  pointer-events: none;
+  perspective: 700px;
+  opacity: 0.38;
+}
+
+.contact-depth-composition span {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--accent);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  transform: rotateX(62deg) rotateZ(12deg);
+}
+
+.contact-depth-composition span:nth-child(2) {
+  transform: rotateX(62deg) rotateZ(12deg) translateZ(2rem) scale(0.72);
+  border-color: var(--accent-about);
+}
+
+.contact-depth-composition span:nth-child(3) {
+  transform: rotateX(62deg) rotateZ(12deg) translateZ(-2rem) scale(1.25);
+  opacity: 0.35;
+}
+
+.course-depth-row {
+  position: relative;
+  transform-style: preserve-3d;
+  transition:
+    background-color 320ms var(--motion-ease-standard),
+    transform 420ms var(--motion-ease-standard);
+}
+
+.course-depth-row > * {
+  transform: translateZ(0);
+  transition: transform 520ms var(--motion-ease-standard);
+}
+
+.course-depth-row:hover > * {
+  transform: translateZ(0.65rem);
+}
+
+.course-depth-row::after {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 2.5rem;
+  height: 1px;
+  content: "";
+  background: var(--accent);
+  opacity: 0;
+  transform: translateZ(1rem) scaleX(0);
+  transform-origin: right;
+  transition:
+    opacity 320ms var(--motion-ease-standard),
+    transform 420ms var(--motion-ease-standard);
+}
+
+.course-depth-row:hover {
+  background: linear-gradient(90deg, transparent, var(--accent-muted), transparent);
+  transform: translateZ(0.35rem);
+}
+
+.course-depth-row:hover::after {
+  opacity: 0.7;
+  transform: translateZ(1rem) scaleX(1);
+}
+
+@media (max-width: 640px) {
+  .contact-depth-composition {
+    opacity: 0.16;
+    transform: scale(0.75) rotateX(62deg) rotateZ(-18deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .timeline-depth-line,
+  .lab-depth-mark,
+  .contact-depth-composition {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+

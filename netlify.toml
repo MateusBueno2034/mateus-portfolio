@@ -38,7 +38,5 @@
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
 
-# Variáveis de ambiente (opcional)
-# [build.environment]
-#   NODE_ENV = "production"
-#   VITE_BASE = "/"
+[build.environment]
+  VITE_BASE = "/"

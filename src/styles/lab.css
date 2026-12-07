@@ -1,0 +1,467 @@
+@keyframes line-clear-feedback {
+  0% {
+    color: var(--text-primary);
+    filter: brightness(1);
+    transform: scale(1);
+  }
+  45% {
+    color: var(--accent);
+    filter: brightness(1.35);
+    transform: scale(1.12);
+  }
+  100% {
+    color: var(--text-primary);
+    filter: brightness(1);
+    transform: scale(1);
+  }
+}
+
+.line-clear-feedback {
+  animation: line-clear-feedback 420ms var(--motion-ease-enter);
+}
+
+@keyframes game-score-pop {
+  0% {
+    opacity: 0.3;
+    transform: translateY(0.35rem) scale(0.92);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(-0.1rem) scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.game-score-pop {
+  animation: game-score-pop 360ms var(--motion-ease-enter);
+}
+
+.snake-segment {
+  pointer-events: none;
+}
+
+.snake-visual {
+  transform-style: preserve-3d;
+  transition: filter 180ms ease, box-shadow 180ms ease;
+  box-shadow:
+    inset 0 1px rgb(255 255 255 / 28%),
+    2px 3px 0 rgb(44 58 47 / 70%),
+    0 5px 8px rgb(0 0 0 / 24%);
+}
+
+.snake-visual::after {
+  position: absolute;
+  inset: 18% -10% -16% 12%;
+  z-index: -1;
+  border-radius: inherit;
+  background: rgb(39 52 42 / 72%);
+  content: "";
+  transform: translateZ(-5px);
+}
+
+.snake-head--up { rotate: 0deg; }
+.snake-head--right { rotate: 90deg; }
+.snake-head--down { rotate: 180deg; }
+.snake-head--left { rotate: 270deg; }
+
+.snake-food-orbit {
+  box-shadow:
+    0 0 7px 2px rgb(213 168 120 / 50%),
+    0 0 0 4px rgb(213 168 120 / 12%),
+    0 4px 8px rgb(0 0 0 / 34%);
+}
+
+.snake-food-orbit::after {
+  position: absolute;
+  inset: -70%;
+  border: 1px solid rgb(213 168 120 / 55%);
+  border-radius: 999px;
+  content: "";
+  animation: snake-food-orbit 1.8s linear infinite;
+}
+
+@keyframes snake-food-orbit {
+  to { transform: rotate(360deg) scale(0.82); }
+}
+
+.tetris-board {
+  perspective: 900px;
+  transform: perspective(900px) rotateX(1.5deg);
+  transform-style: preserve-3d;
+}
+
+.tetris-cell {
+  transition: transform 120ms ease, filter 120ms ease;
+}
+
+.tetris-cell--filled {
+  position: relative;
+  transform: translateZ(4px);
+  filter: saturate(1.05) brightness(1.04);
+  box-shadow:
+    inset 0 1px rgb(255 255 255 / 34%),
+    inset -2px -2px rgb(0 0 0 / 20%),
+    2px 3px 0 rgb(0 0 0 / 28%);
+}
+
+.pong-ball,
+.breakout-ball {
+  background:
+    radial-gradient(circle at 30% 25%, #fff8e9 0 18%, #ece2cd 42%, #9f8d70 100%);
+  box-shadow:
+    inset -2px -2px 3px rgb(51 41 27 / 35%),
+    0 0 16px 4px rgb(236 226 205 / 45%),
+    2px 3px 5px rgb(0 0 0 / 38%);
+  transform-style: preserve-3d;
+}
+
+.pong-paddle,
+.breakout-paddle {
+  box-shadow:
+    inset 1px 0 rgb(255 255 255 / 28%),
+    inset -2px 0 rgb(0 0 0 / 24%),
+    3px 3px 0 rgb(0 0 0 / 25%),
+    0 0 12px rgb(166 187 168 / 24%);
+  transform: translateZ(4px);
+}
+
+.breakout-brick {
+  transform: translateZ(3px);
+  box-shadow:
+    inset 0 1px rgb(255 255 255 / 36%),
+    inset -2px -2px rgb(0 0 0 / 20%),
+    2px 3px 0 rgb(0 0 0 / 30%);
+}
+
+.memory-card {
+  perspective: 700px;
+  transform-style: preserve-3d;
+}
+
+.memory-card-inner {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 360ms var(--motion-ease-enter);
+}
+
+.memory-card-inner--revealed {
+  transform: rotateY(180deg);
+}
+
+.memory-card-face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  backface-visibility: hidden;
+  border-radius: inherit;
+}
+
+.memory-card-face--back {
+  background:
+    linear-gradient(135deg, rgb(255 255 255 / 5%), transparent 48%),
+    repeating-linear-gradient(45deg, transparent 0 8px, rgb(255 255 255 / 4%) 9px 10px);
+  color: var(--text-muted);
+}
+
+.memory-card-face--front {
+  background: var(--accent-muted);
+  color: var(--text-primary);
+  transform: rotateY(180deg);
+}
+
+.typing-surface {
+  text-shadow: 1px 1px 0 rgb(0 0 0 / 32%), 0 0 18px rgb(156 174 176 / 8%);
+  transform: perspective(700px) rotateX(1deg);
+}
+
+.typing-character {
+  transition: color 150ms ease, filter 150ms ease, transform 150ms ease;
+}
+
+.typing-character:has(+ .typing-current),
+.typing-current {
+  filter: brightness(1.22);
+  transform: translateZ(3px);
+}
+
+.drawing-surface {
+  position: relative;
+  padding: 0.55rem;
+  border: 1px solid var(--border-strong);
+  background: linear-gradient(145deg, rgb(255 255 255 / 6%), transparent 42%), var(--surface);
+  box-shadow: 0 10px 24px rgb(0 0 0 / 18%), inset 0 1px rgb(255 255 255 / 12%);
+  transform: perspective(1100px) rotateX(1deg);
+}
+
+.drawing-surface::before {
+  position: absolute;
+  inset: 0.15rem;
+  pointer-events: none;
+  border: 1px solid rgb(255 255 255 / 7%);
+  content: "";
+}
+
+.drawing-surface canvas {
+  position: relative;
+  z-index: 1;
+  border: 0;
+  box-shadow: inset 0 0 22px rgb(0 0 0 / 14%);
+}
+
+@keyframes pong-impact-flash {
+  0% {
+    opacity: 0.3;
+    background: radial-gradient(
+      ellipse at center,
+      color-mix(in srgb, var(--accent) 32%, transparent),
+      transparent 62%
+    );
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.pong-impact-flash {
+  animation: pong-impact-flash 260ms ease-out both;
+}
+
+@keyframes breakout-impact-flash {
+  0% {
+    opacity: 0.32;
+    background: radial-gradient(
+      ellipse at center,
+      rgb(224 189 142 / 24%),
+      transparent 66%
+    );
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.breakout-impact-flash {
+  animation: breakout-impact-flash 240ms ease-out both;
+}
+
+@keyframes tetris-lock-flash {
+  0% {
+    background-color: rgb(238 234 226 / 13%);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+.tetris-lock-flash {
+  animation: tetris-lock-flash 180ms ease-out both;
+}
+
+@keyframes tetris-line-sweep {
+  0% {
+    opacity: 0.45;
+    transform: scaleX(0);
+    background: color-mix(in srgb, var(--accent) 42%, transparent);
+  }
+  65% {
+    opacity: 0.22;
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+
+.tetris-line-sweep {
+  animation: tetris-line-sweep 460ms var(--motion-ease-enter) both;
+}
+
+@keyframes snake-food-enter {
+  from {
+    opacity: 0.45;
+    transform: translate(-50%, -50%) scale(0.55);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+.snake-food-enter {
+  animation: snake-food-enter 240ms var(--motion-ease-enter) both;
+}
+
+@keyframes snake-dissolve {
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.6);
+  }
+}
+
+.snake-segment-dissolve {
+  animation: snake-dissolve 240ms ease-out both;
+}
+
+@keyframes memory-card-flip {
+  from {
+    opacity: 0.5;
+    transform: perspective(7rem) rotateY(65deg) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(7rem) rotateY(0) scale(1);
+  }
+}
+
+.memory-card-flip {
+  display: inline-block;
+  animation: memory-card-flip 260ms var(--motion-ease-enter) both;
+}
+
+@keyframes memory-card-mismatch {
+  25% {
+    transform: translateX(-2px);
+  }
+  75% {
+    transform: translateX(2px);
+  }
+}
+
+.memory-card-mismatch {
+  animation: memory-card-mismatch 160ms ease-in-out;
+}
+
+.memory-card-match {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+.typing-current::after {
+  position: absolute;
+  top: 0.08em;
+  right: -0.08em;
+  width: 1px;
+  height: 1.12em;
+  background: var(--accent);
+  content: "";
+  animation: typing-caret 980ms step-end infinite;
+}
+
+@keyframes typing-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes lab-preview-snake {
+  50% {
+    transform: translateX(0.3rem);
+  }
+}
+
+@keyframes lab-preview-piece {
+  50% {
+    transform: translateY(-0.2rem);
+  }
+}
+
+@keyframes lab-preview-pong {
+  50% {
+    transform: translateX(0.45rem);
+  }
+}
+
+@keyframes lab-preview-breakout {
+  50% {
+    filter: brightness(1.45);
+  }
+}
+
+@keyframes lab-preview-memory {
+  50% {
+    transform: rotateY(78deg);
+  }
+}
+
+@keyframes lab-preview-caret {
+  50% {
+    opacity: 0.15;
+  }
+}
+
+@keyframes lab-preview-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+[data-lab-experiment="snake"]:hover .lab-preview-snake,
+[data-lab-experiment="snake"]:focus-within .lab-preview-snake {
+  animation: lab-preview-snake 480ms var(--motion-ease-standard);
+}
+
+[data-lab-experiment="tetris"]:hover .lab-preview-piece,
+[data-lab-experiment="tetris"]:focus-within .lab-preview-piece {
+  animation: lab-preview-piece 420ms var(--motion-ease-standard);
+}
+
+[data-lab-experiment="pong"]:hover .lab-preview-pong,
+[data-lab-experiment="pong"]:focus-within .lab-preview-pong {
+  animation: lab-preview-pong 460ms var(--motion-ease-standard);
+}
+
+[data-lab-experiment="breakout"]:hover .lab-preview-breakout,
+[data-lab-experiment="breakout"]:focus-within .lab-preview-breakout {
+  animation: lab-preview-breakout 380ms ease-out;
+}
+
+[data-lab-experiment="memory"]:hover .lab-preview-memory,
+[data-lab-experiment="memory"]:focus-within .lab-preview-memory {
+  animation: lab-preview-memory 460ms var(--motion-ease-standard);
+  transform-style: preserve-3d;
+}
+
+[data-lab-experiment="typing"]:hover .lab-preview-caret,
+[data-lab-experiment="typing"]:focus-within .lab-preview-caret {
+  animation: lab-preview-caret 500ms ease-in-out 2;
+}
+
+[data-lab-experiment="drawing"]:hover .lab-preview-drawing,
+[data-lab-experiment="drawing"]:focus-within .lab-preview-drawing {
+  animation: lab-preview-draw 500ms var(--motion-ease-standard) forwards;
+}
+
+html[data-cursor-visible="true"] [data-custom-cursor] {
+  opacity: 1;
+}
+
+html[data-cursor-interactive="true"] [data-custom-cursor] {
+  width: 1.25rem;
+  height: 1.25rem;
+  border-color: var(--text-primary);
+  background: var(--accent-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-transition {
+    display: none;
+  }
+
+  .typing-current::after {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+
+.drawing-keyboard-marker {
+  position: absolute; width: .9rem; aspect-ratio: 1; pointer-events: none; translate: -50% -50%;
+  border: 2px solid var(--text-primary); border-radius: 50%; background: var(--background-primary);
+}
+.drawing-keyboard-marker[data-pen="true"] { background: var(--accent); }
