@@ -11,19 +11,35 @@
 }
 
 .complementary-project-grid {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  column-gap: clamp(1rem, 3vw, 2rem);
+  column-gap: clamp(.5rem, 2vw, 1.5rem);
+}
+
+.complementary-project-grid::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--surface) 86%, transparent),
+    color-mix(in srgb, var(--background-primary) 82%, transparent)
+  );
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5rem), transparent);
 }
 
 .complementary-project {
+  position: relative;
   display: grid;
   grid-template-rows: auto 1fr auto auto;
   gap: .3rem;
-  padding-block: .8rem .25rem;
+  padding: .8rem clamp(.65rem, 1.2vw, 1rem) .4rem;
   scroll-margin-top: 6rem;
   border-top: 1px solid var(--border);
-  background: linear-gradient(90deg, var(--background-primary), transparent);
 }
 
 .complementary-project h4 {
@@ -33,7 +49,7 @@
 }
 
 .complementary-project p {
-  color: var(--text-secondary);
+  color: color-mix(in srgb, var(--text-secondary) 80%, var(--text-primary));
   font-size: .88rem;
   line-height: 1.5;
 }
