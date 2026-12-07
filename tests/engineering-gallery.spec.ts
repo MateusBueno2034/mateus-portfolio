@@ -10,6 +10,25 @@ const examples = [
   { name: "InventoryAPI", id: "inventoryapi", portable: false },
 ] as const;
 
+test("engineering thumbnails wait until the gallery approaches the viewport", async ({ page }) => {
+  const requested: string[] = [];
+  page.on("request", request => {
+    const { pathname } = new URL(request.url());
+    if (examples.some(({ id }) => pathname.startsWith(`/mateus-portfolio/images/projects/${id}`))) {
+      requested.push(pathname);
+    }
+  });
+  await page.goto("./");
+  await page.locator("canvas[data-shot]").waitFor();
+  await expect(page.locator(".engineering-thumbnail img")).toHaveCount(0);
+  expect(requested).toEqual([]);
+  await page.getByRole("button", { name: "Pular", exact: true }).click();
+  await page.locator("#engenharia-de-software").evaluate(gallery => gallery.scrollIntoView({ behavior: "instant" }));
+  const first = page.getByRole("article", { name: "FileOrganizer" }).getByRole("img");
+  await expect.poll(() => first.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  expect(requested.some(path => path.endsWith("/fileorganizer.webp"))).toBe(true);
+});
+
 test("six engineering cases have real media and the correct release actions", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("./#engenharia-de-software");

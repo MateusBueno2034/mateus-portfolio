@@ -14,10 +14,29 @@ function projectAtHash() {
 const matches = (project: EngineeringProject, filter: Filter) => filter === "all" || project.areas.includes(filter);
 
 export function EngineeringGallery({ onFocusProject }: { onFocusProject: (id: string) => void }) {
+  const gallery = useRef<HTMLElement>(null);
   const [filter, setFilter] = useState<Filter>("all");
   const [active, setActive] = useState<EngineeringProject | null>(null);
+  const [showThumbnails, setShowThumbnails] = useState(false);
   const { play } = useAudio();
   const { unlock } = useAchievements();
+
+  useEffect(() => {
+    const section = gallery.current;
+    if (!section) return;
+    if (!("IntersectionObserver" in window)) {
+      setShowThumbnails(true);
+      return;
+    }
+    // Native lazy loading can fetch the cards while the opening still covers the page.
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      setShowThumbnails(true);
+      observer.disconnect();
+    }, { rootMargin: "400px 0px" });
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     let frame = 0;
@@ -60,7 +79,7 @@ export function EngineeringGallery({ onFocusProject }: { onFocusProject: (id: st
   };
 
   return (
-    <section id="engenharia-de-software" aria-labelledby="engineering-heading" className="engineering-gallery">
+    <section id="engenharia-de-software" aria-labelledby="engineering-heading" className="engineering-gallery" ref={gallery}>
       <header className="engineering-heading">
         <div>
           <h3 id="engineering-heading">Ferramentas e Engenharia de Software</h3>
@@ -82,8 +101,10 @@ export function EngineeringGallery({ onFocusProject }: { onFocusProject: (id: st
             aria-labelledby={`${project.id}-gallery-title`}
             onPointerEnter={() => onFocusProject(project.id)} onFocusCapture={() => onFocusProject(project.id)}>
             <div className="engineering-thumbnail">
-              <img src={projectImage(project)} width={project.capture.width} height={project.capture.height}
-                alt={project.previewAlt} loading="lazy" decoding="async" />
+              {showThumbnails && (
+                <img src={projectImage(project)} width={project.capture.width} height={project.capture.height}
+                  alt={project.previewAlt} loading="lazy" decoding="async" />
+              )}
             </div>
             <div className="engineering-card-copy">
               <p className="engineering-category">{project.type}</p>
